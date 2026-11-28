@@ -1,4 +1,7 @@
 import express, { type ErrorRequestHandler } from "express";
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+import type { Telegraf } from "telegraf";
 import type { AppConfig } from "./config.ts";
 import { createAuthRouter, type AuthSessionDependencies } from "./auth/session-route.ts";
 import { createProfileRouter } from "./auth/profile-route.ts";
@@ -23,15 +26,36 @@ export interface AppDependencies {
   adminListingRepository?: AdminListingRepository;
   adminUserRepository?: AdminUserRepository;
   notifyListingSeller?: (telegramUserId: string) => Promise<void>;
+  marketplaceWebhook?: { bot: Telegraf; secretToken: string };
+  adminWebhook?: { bot: Telegraf; secretToken: string };
 }
 
 export function createApp(
   config: Pick<AppConfig, "rateLimitMax" | "rateLimitWindowMs">,
   dependencies: AppDependencies = {},
+  clientBuildDirectory?: string,
 ) {
   const app = express();
   app.disable("x-powered-by");
   app.use(express.json({ limit: "1mb" }));
+  if (dependencies.marketplaceWebhook) {
+    const path = "/telegram/marketplace";
+    const handler = dependencies.marketplaceWebhook.bot.webhookCallback(path, {
+      secretToken: dependencies.marketplaceWebhook.secretToken,
+    });
+    app.use((req, res, next) => req.method === "POST" && req.path === path
+      ? handler(req, res, () => res.sendStatus(403))
+      : next());
+  }
+  if (dependencies.adminWebhook) {
+    const path = "/telegram/admin";
+    const handler = dependencies.adminWebhook.bot.webhookCallback(path, {
+      secretToken: dependencies.adminWebhook.secretToken,
+    });
+    app.use((req, res, next) => req.method === "POST" && req.path === path
+      ? handler(req, res, () => res.sendStatus(403))
+      : next());
+  }
   app.use(createRateLimiter(config.rateLimitMax, config.rateLimitWindowMs));
   app.use("/api/v1/auth", createAuthRouter(dependencies.auth));
   app.use("/api/v1", requireSession(dependencies.auth?.sessionSecret, dependencies.auth?.now));
@@ -52,6 +76,15 @@ export function createApp(
   app.get("/health", (_req, res) => {
     res.status(200).json({ status: "ok" });
   });
+
+  const clientIndex = clientBuildDirectory ? resolve(clientBuildDirectory, "index.html") : undefined;
+  if (clientBuildDirectory && clientIndex && existsSync(clientIndex)) {
+    app.use(express.static(clientBuildDirectory, { index: false, fallthrough: true }));
+    app.get("/{*path}", (req, res, next) => {
+      if (req.path.startsWith("/api/") || req.path.startsWith("/telegram/")) return next();
+      res.sendFile(clientIndex);
+    });
+  }
 
   app.use((_req, res) => {
     res.status(404).json({

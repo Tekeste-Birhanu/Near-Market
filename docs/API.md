@@ -260,7 +260,7 @@ Returns `204` on success. Returns `404` if the user does not exist.
 
 ## 6. Telegram bot integration
 
-The implementation uses separate Telegraf bots for the marketplace and admin launch paths. Marketplace `/start` and `/app` commands check the sender's stored blocked status; blocked senders receive a suspension message in English and Amharic instead of the Mini App button. Other users receive the marketplace button. The admin bot's `/start` and `/app` commands return its Admin Mini App button. Bot updates are not Mini App REST endpoints. Bot tokens and Mini App URLs are server-side configuration. Development bot startup is opt-in and uses Telegraf's default long polling; production webhook or polling configuration is deferred with hosting in `ARCHITECTURE.md`.
+The implementation uses separate Telegraf bots for the marketplace and admin launch paths. Marketplace `/start` and `/app` commands check the sender's stored blocked status; blocked senders receive a suspension message in English and Amharic instead of the Mini App button. Other users receive the marketplace button. The admin bot's `/start` and `/app` commands return its Admin Mini App button. Bot updates are not Mini App REST endpoints. Bot tokens and Mini App URLs are server-side configuration. Development bot startup is opt-in and defaults to Telegraf long polling. Production can set `TELEGRAM_BOT_MODE=webhook`, `PUBLIC_APP_URL`, and a separate secret token for each enabled bot. The server registers webhook endpoints at `/telegram/marketplace` and `/telegram/admin`, and Telegraf validates Telegram's secret-token header before handling updates.
 
 The backend validates Telegram Mini App `initData` in `POST /auth/session`; Telegraf bot context is not a substitute for Mini App authentication. Admin access is based on the authenticated user's server-side `isAdmin` value.
 
@@ -300,7 +300,7 @@ Errors use one JSON shape:
 - Search and filters apply only to the selected listing type, matching the Mini App tabs.
 - Do not expose Telegram user IDs, bot tokens, private profile data in feeds, or admin fields in public responses.
 - The initial API rate limit is 100 requests per client IP per 60-second window, configurable with `RATE_LIMIT_MAX` and `RATE_LIMIT_WINDOW_MS`. The server returns `429 RATE_LIMIT_EXCEEDED` with `Retry-After` and rate-limit headers. Revisit the limits and trusted proxy configuration for the chosen production host before release.
-- The exact Telegram webhook/polling configuration remains deferred until the server is hosted.
+- Production webhook delivery requires the public HTTPS application origin and webhook secret environment variables documented in the README.
 
 ## 9. Alignment notes
 

@@ -11,6 +11,10 @@ export interface AppConfig {
   adminBotToken?: string;
   adminMiniAppUrl?: string;
   initialAdminTelegramUserId?: bigint;
+  telegramBotMode: "polling" | "webhook";
+  publicAppUrl?: string;
+  marketplaceWebhookSecret?: string;
+  adminWebhookSecret?: string;
 }
 
 export class ConfigurationError extends Error {
@@ -45,14 +49,44 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   if (adminBotEnabledValue !== "true" && adminBotEnabledValue !== "false") {
     throw new ConfigurationError("ADMIN_BOT_ENABLED");
   }
+  const telegramBotMode = env.TELEGRAM_BOT_MODE ?? "polling";
+  if (telegramBotMode !== "polling" && telegramBotMode !== "webhook") {
+    throw new ConfigurationError("TELEGRAM_BOT_MODE");
+  }
 
   const config: AppConfig = {
     port: positiveInteger(env.PORT, 3001, "PORT", 65_535),
     rateLimitWindowMs: positiveInteger(env.RATE_LIMIT_WINDOW_MS, 60_000, "RATE_LIMIT_WINDOW_MS"),
     rateLimitMax: positiveInteger(env.RATE_LIMIT_MAX, 100, "RATE_LIMIT_MAX"),
     marketplaceBotEnabled: marketplaceBotEnabledValue === "true",
+    telegramBotMode,
   };
   if (adminBotEnabledValue === "true") config.adminBotEnabled = true;
+
+  if (telegramBotMode === "webhook" && (marketplaceBotEnabledValue === "true" || adminBotEnabledValue === "true")) {
+    if (!env.PUBLIC_APP_URL) throw new ConfigurationError("PUBLIC_APP_URL");
+    try {
+      const url = new URL(env.PUBLIC_APP_URL);
+      if (url.protocol !== "https:" || url.username || url.password || url.pathname !== "/" || url.search || url.hash) {
+        throw new Error("unsupported public app URL");
+      }
+      config.publicAppUrl = url.toString();
+    } catch {
+      throw new ConfigurationError("PUBLIC_APP_URL");
+    }
+    if (marketplaceBotEnabledValue === "true") {
+      if (!env.MARKETPLACE_WEBHOOK_SECRET || !/^[A-Za-z0-9_-]{1,256}$/.test(env.MARKETPLACE_WEBHOOK_SECRET)) {
+        throw new ConfigurationError("MARKETPLACE_WEBHOOK_SECRET");
+      }
+      config.marketplaceWebhookSecret = env.MARKETPLACE_WEBHOOK_SECRET;
+    }
+    if (adminBotEnabledValue === "true") {
+      if (!env.ADMIN_WEBHOOK_SECRET || !/^[A-Za-z0-9_-]{1,256}$/.test(env.ADMIN_WEBHOOK_SECRET)) {
+        throw new ConfigurationError("ADMIN_WEBHOOK_SECRET");
+      }
+      config.adminWebhookSecret = env.ADMIN_WEBHOOK_SECRET;
+    }
+  }
 
   if (env.DATABASE_URL) {
     try {

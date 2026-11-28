@@ -5,7 +5,7 @@
 - **Application:** Near Market, a Telegram Mini App marketplace.
 - **Architecture style:** React Mini Apps and a shared Node.js service that provides a REST API and handles both Telegram bots, backed by PostgreSQL.
 - **Repository layout:** One project with `client/`, `server/`, and `docs/` folders.
-- **Deployment target:** Undecided.
+- **Deployment target:** Hosting provider remains selectable; production supports a single-origin Node.js deployment with PostgreSQL and Telegram webhook delivery.
 - **Key constraints:** The marketplace bot and separate admin bot run through the same Node.js backend service. Telegram identity data must be validated by the backend before use.
 
 The code implements the marketplace Mini App and shared API, plus the Admin Mini App dashboard, admin listing review/removal, and separate admin bot launch. Verification status is tracked in `TASKS.md`.
@@ -82,9 +82,9 @@ The project is kept in one repository with `client/`, `server/`, and `docs/` fol
 - **Configuration and secrets:** Supply bot tokens, database credentials, and other environment-specific values through deployment secrets; do not commit real values.
 - **Initial admin provisioning:** `INITIAL_ADMIN_TELEGRAM_USER_ID` is an optional server-only environment setting. After backend validation of Telegram `initData`, a matching user's database record is granted `isAdmin=true`. The setting does not revoke existing admins when changed or removed. To revoke the configured operator, remove or change the setting and clear the stored role through a trusted operator database action; otherwise the matching ID is granted admin again at the next session. Never accept admin role changes from Mini App requests.
 - **Marketplace bot launch:** `/start` and `/app` check whether the initiating user is blocked (by looking up their Telegram user ID in the database). Blocked users receive a suspension message in English and Amharic instead of the Mini App launch button. Unblocked users receive the standard inline button that opens the configured Marketplace Mini App. Bot startup is disabled by default so local API development does not require Telegram credentials.
-- **Admin bot launch:** The separate admin bot has its own server-only token and an HTTPS `ADMIN_MINI_APP_URL` targeting `?app=admin`. In development it starts only when `ADMIN_BOT_ENABLED=true`; `/start` and `/app` show the Admin Mini App launch button. Production webhook or polling configuration remains deferred until hosting is selected.
+- **Admin bot launch:** The separate admin bot has its own server-only token and an HTTPS `ADMIN_MINI_APP_URL` targeting `?app=admin`. In development it starts only when `ADMIN_BOT_ENABLED=true`; `/start` and `/app` show the Admin Mini App launch button. `TELEGRAM_BOT_MODE` selects local long polling or production webhooks, with each webhook protected by Telegram's secret token header.
 - **Background work and external services:** No external image storage service is used in v1. Compress listing images and enforce the 5 MB per-image upload limit.
 
 ## 8. Open technical questions
 
-- **Hosting / deployment:** Deferred for now. The free-tier constraint in `PRD.md` applies when deployment is selected.
+- **Hosting / deployment:** The deployment implementation is provider-neutral. The free-tier constraint in `PRD.md` applies when selecting the actual host.

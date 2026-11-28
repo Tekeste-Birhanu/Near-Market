@@ -46,6 +46,14 @@ Near Market is a Telegram Mini App marketplace for new and used items and whole-
 
 The client runs on Vite and proxies `/api` requests to `http://localhost:3001`. Check API health at `http://localhost:3001/health`.
 
+## Production deployment
+
+The root workspace builds the client and Prisma client, and serves the built Mini App and API from one Node.js web service. Configure the host to run `npm run build` during its build phase and `npm run deploy` as its start command. The deploy command applies committed Prisma migrations before starting the server. The server reads the assigned `PORT` environment variable.
+
+Add a managed PostgreSQL database and configure `DATABASE_URL` and a `SESSION_SECRET` of at least 32 bytes. To run Telegram bots on a host that may sleep, set `TELEGRAM_BOT_MODE=webhook`, `PUBLIC_APP_URL` to the public HTTPS app origin, and enable each bot with its token and webhook secret. Set `MARKETPLACE_MINI_APP_URL` to the app origin and `ADMIN_MINI_APP_URL` to the app URL with `?app=admin`. Generate separate URL-safe webhook secrets for the enabled bots. Local development defaults to polling and does not require webhook settings.
+
+Set `INITIAL_ADMIN_TELEGRAM_USER_ID` to provision the first administrator. Do not commit production secrets or copy the local `.env` file to a host; enter secrets through its environment settings.
+
 ## Telegram and admin setup
 
 Bot processes are off by default. To enable one, set its `*_BOT_ENABLED=true`, bot token, and Mini App URL in `.env`. Telegram requires an HTTPS URL reachable by Telegram. For the admin bot, the URL should open the client with `?app=admin`. Admin listing removal notices use `MARKETPLACE_BOT_TOKEN` even when the marketplace bot process is off.

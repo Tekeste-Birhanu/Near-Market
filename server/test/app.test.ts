@@ -1,4 +1,8 @@
 import request from "supertest";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Telegraf } from "telegraf";
 import { describe, expect, it } from "vitest";
 import { createApp } from "../src/app.ts";
 import { loadConfig } from "../src/config.ts";
@@ -18,6 +22,48 @@ describe("API app", () => {
 
     expect(response.status).toBe(404);
     expect(response.body.error.code).toBe("NOT_FOUND");
+  });
+
+  it("serves the built client on non-API paths without masking API 404s", async () => {
+    const buildDirectory = mkdtempSync(join(tmpdir(), "near-market-client-"));
+    try {
+      mkdirSync(join(buildDirectory, "assets"));
+      writeFileSync(join(buildDirectory, "index.html"), "<!doctype html><div id=\"root\"></div>");
+      writeFileSync(join(buildDirectory, "assets", "app.js"), "window.ready = true;");
+      const app = createApp(testConfig, {}, buildDirectory);
+
+      expect((await request(app).get("/")).text).toContain("id=\"root\"");
+      expect((await request(app).get("/profile")).text).toContain("id=\"root\"");
+      expect((await request(app).get("/assets/app.js")).text).toContain("window.ready");
+      const apiResponse = await request(app).get("/api/v1/missing");
+      expect(apiResponse.status).toBe(503);
+      expect(apiResponse.text).not.toContain("id=\"root\"");
+    } finally {
+      rmSync(buildDirectory, { recursive: true, force: true });
+    }
+  });
+
+  it("accepts Telegram webhook updates only with the configured secret token", async () => {
+    const bot = new Telegraf(`123456:${"a".repeat(35)}`);
+    bot.botInfo = {
+      id: 123456,
+      is_bot: true,
+      first_name: "Test",
+      username: "test_bot",
+      can_join_groups: true,
+      can_read_all_group_messages: false,
+      supports_inline_queries: false,
+    };
+    const app = createApp(testConfig, {
+      marketplaceWebhook: { bot, secretToken: "a-secret_token-123" },
+    });
+    const update = { update_id: 1 };
+
+    expect((await request(app).post("/telegram/marketplace").send(update)).status).toBe(403);
+    expect((await request(app)
+      .post("/telegram/marketplace")
+      .set("x-telegram-bot-api-secret-token", "a-secret_token-123")
+      .send(update)).status).toBe(200);
   });
 
   it("returns a generic validation error for malformed JSON", async () => {
@@ -54,6 +100,7 @@ describe("loadConfig", () => {
       rateLimitWindowMs: 60_000,
       rateLimitMax: 100,
       marketplaceBotEnabled: false,
+      telegramBotMode: "polling",
     });
   });
 
@@ -78,6 +125,29 @@ describe("loadConfig", () => {
 
   it("allows local API configuration without enabling or configuring a bot", () => {
     expect(loadConfig({ DATABASE_URL: "postgresql://localhost/near_market" }).marketplaceBotEnabled).toBe(false);
+  });
+
+  it("requires public URL and a secret token when webhook delivery is enabled", () => {
+    const token = `123456:${"a".repeat(35)}`;
+    const common = {
+      TELEGRAM_BOT_MODE: "webhook",
+      MARKETPLACE_BOT_ENABLED: "true",
+      MARKETPLACE_BOT_TOKEN: token,
+      MARKETPLACE_MINI_APP_URL: "https://mini.example.org/",
+    };
+    expect(() => loadConfig(common)).toThrow("Invalid configuration for PUBLIC_APP_URL");
+    expect(() => loadConfig({ ...common, PUBLIC_APP_URL: "https://mini.example.org" })).toThrow(
+      "Invalid configuration for MARKETPLACE_WEBHOOK_SECRET",
+    );
+    expect(loadConfig({
+      ...common,
+      PUBLIC_APP_URL: "https://mini.example.org",
+      MARKETPLACE_WEBHOOK_SECRET: "a-secret_token-123",
+    })).toMatchObject({
+      telegramBotMode: "webhook",
+      publicAppUrl: "https://mini.example.org/",
+      marketplaceWebhookSecret: "a-secret_token-123",
+    });
   });
 
   it("requires a valid server token and HTTPS Mini App URL when bot startup is enabled", () => {

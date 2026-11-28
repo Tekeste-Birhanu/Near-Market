@@ -151,7 +151,7 @@ Add admin-only access, marketplace metrics, listing review, removal, seller noti
 
 - [x] Add admin authorization, Dashboard navigation, and the separate Telegraf admin bot launch action.
 - [x] Give admins the shared Listings, Post, and Profile navigation plus Dashboard, opening on Dashboard; block non-admin access to admin screens/actions.
-- [x] Keep the admin bot token server-side; defer production webhook/polling choice until hosting is selected.
+- [x] Keep the admin bot token server-side; support production webhook delivery and local polling.
 - [x] Verify role provisioning, authorization, and admin bot command handlers with unit/API tests.
 - [ ] Verify the launch action with a configured development bot.
 
@@ -213,6 +213,14 @@ Verify complete journeys, review security and accessibility, and finalize releas
 - [ ] Add verified local setup, environment, test, migration, and run instructions to the README; keep the `docs/API.md` link.
 - [ ] Confirm `.env.example` matches configuration and contains no secrets.
 - [ ] Complete the release checklist; keep hosting deferred until a free-tier option is selected.
+
+**T30 - Prepare single-origin production deployment**
+
+- [x] Build the client and Prisma client through the root build command; provide a production start command that applies migrations and starts the API.
+- [x] Serve the built Mini App from the API origin and read the assigned runtime port.
+- [x] Support Telegram webhook delivery in production while retaining polling for local development; authenticate webhook requests with Telegram's secret token header.
+- [x] Document provider-neutral production environment and startup requirements.
+- [ ] Verify live deployment, database migrations, Telegram webhook delivery, and Mini App launch on the selected host.
 
 ## Release checklist
 
