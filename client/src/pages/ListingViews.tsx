@@ -8,13 +8,15 @@ import {
   fetchSellerProfile,
   toCardListing,
   removeAdminListing,
+  deleteListing,
+  updateListingStatus,
   type ListingDetails,
   type ListingImage as ApiListingImage,
   type ListingSummary,
   type SellerProfile,
 } from "../api/listings";
 import { ListingCard, ListingCardSkeleton, ListingImage } from "../components/ListingComponents";
-import { AppearanceControls, BackButton, Icon, SurfaceCard, type Theme } from "../components/SharedUI";
+import { AppearanceControls, BackButton, Icon, RefreshButton, SurfaceCard, type Theme } from "../components/SharedUI";
 import type { Language, Translator } from "../i18n/translations";
 
 type ViewRoute = { kind: "listing"; listingId: string } | { kind: "seller"; sellerId: string };
@@ -30,6 +32,10 @@ export function ListingViews({
   onSeller,
   onListing,
   adminMode = false,
+  currentUserId,
+  confirmDeleteOnOpen = false,
+  onEditListing,
+  onOwnerChanged,
   onListingRemoved,
 }: {
   route: ViewRoute;
@@ -42,10 +48,15 @@ export function ListingViews({
   onSeller: (sellerId: string) => void;
   onListing: (listingId: string) => void;
   adminMode?: boolean;
+  currentUserId?: string;
+  confirmDeleteOnOpen?: boolean;
+  onEditListing?: (listingId: string) => void;
+  onOwnerChanged?: () => void;
   onListingRemoved?: () => void;
 }) {
   return route.kind === "listing" ? (
     <ListingDetailsView
+      key={`${route.listingId}-${confirmDeleteOnOpen}`}
       listingId={route.listingId}
       theme={theme}
       onThemeChange={onThemeChange}
@@ -55,6 +66,10 @@ export function ListingViews({
       onBack={onBack}
       onSeller={onSeller}
       adminMode={adminMode}
+      currentUserId={currentUserId}
+      confirmDeleteOnOpen={confirmDeleteOnOpen}
+      onEditListing={onEditListing}
+      onOwnerChanged={onOwnerChanged}
       onListingRemoved={onListingRemoved}
     />
   ) : (
@@ -81,6 +96,10 @@ function ListingDetailsView({
   onBack,
   onSeller,
   adminMode,
+  currentUserId,
+  confirmDeleteOnOpen,
+  onEditListing,
+  onOwnerChanged,
   onListingRemoved,
 }: {
   listingId: string;
@@ -92,6 +111,10 @@ function ListingDetailsView({
   onBack: () => void;
   onSeller: (sellerId: string) => void;
   adminMode: boolean;
+  currentUserId?: string;
+  confirmDeleteOnOpen: boolean;
+  onEditListing?: (listingId: string) => void;
+  onOwnerChanged?: () => void;
   onListingRemoved?: () => void;
 }) {
   const [listing, setListing] = useState<ListingDetails | null>(null);
@@ -100,6 +123,9 @@ function ListingDetailsView({
   const [retryKey, setRetryKey] = useState(0);
   const [removing, setRemoving] = useState(false);
   const [removeError, setRemoveError] = useState(false);
+  const [ownerActionError, setOwnerActionError] = useState("");
+  const [ownerWorking, setOwnerWorking] = useState(false);
+  const [confirmOwnerDelete, setConfirmOwnerDelete] = useState(confirmDeleteOnOpen);
   const backRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -130,6 +156,37 @@ function ListingDetailsView({
     } catch {
       setRemoveError(true);
       setRemoving(false);
+    }
+  }
+
+  async function changeOwnerStatus() {
+    if (!listing) return;
+    setOwnerWorking(true);
+    setOwnerActionError("");
+    const status = listing.status === "AVAILABLE" ? listing.type === "ITEM" ? "SOLD" : "UNAVAILABLE" : "AVAILABLE";
+    try {
+      const updated = await updateListingStatus(listing.id, status);
+      setListing(updated);
+      onOwnerChanged?.();
+    } catch {
+      setOwnerActionError(t("statusUpdateFailed"));
+    } finally {
+      setOwnerWorking(false);
+    }
+  }
+
+  async function removeOwnedListing() {
+    if (!listing) return;
+    setOwnerWorking(true);
+    setOwnerActionError("");
+    try {
+      await deleteListing(listing.id);
+      invalidateImages(listing.images.map((image) => image.url.replace(/^\/api\/v1/, "")));
+      onListingRemoved?.();
+      onBack();
+    } catch {
+      setOwnerActionError(t("listingDeleteFailed"));
+      setOwnerWorking(false);
     }
   }
 
@@ -177,8 +234,23 @@ function ListingDetailsView({
             </section>}
             <section>
               <h2 className="text-xs font-bold text-[var(--nm-secondary)]">{t("description")}</h2>
-              <p className="mt-1 whitespace-pre-wrap text-sm leading-5 text-[var(--nm-secondary)]">{listing.description}</p>
+              <p className="mt-1 whitespace-pre-wrap text-sm leading-5 text-[var(--nm-secondary)]">{listing.description || t("descriptionUnavailable")}</p>
             </section>
+
+            {!adminMode && currentUserId && listing.seller.id === currentUserId && <section className="space-y-2">
+              {ownerActionError && <p role="alert" className="text-sm text-red-600">{ownerActionError}</p>}
+              {!confirmOwnerDelete ? <>
+                <button type="button" onClick={() => onEditListing?.(listing.id)} className="h-11 w-full rounded-xl bg-[var(--nm-action)] text-sm font-semibold text-white">{t("editListing")}</button>
+                <button type="button" onClick={() => void changeOwnerStatus()} disabled={ownerWorking} className="h-11 w-full rounded-xl border border-[var(--nm-border)] text-sm font-semibold disabled:opacity-60">{t(listing.status === "AVAILABLE" ? listing.type === "ITEM" ? "markSold" : "markUnavailable" : "markAvailable")}</button>
+                <button type="button" onClick={() => setConfirmOwnerDelete(true)} className="h-11 w-full rounded-xl border border-red-500/50 text-sm font-semibold text-red-600">{t("deleteListing")}</button>
+              </> : <div className="rounded-xl border border-red-500/30 bg-red-500/5 p-3">
+                <p className="text-sm">{t("confirmDeleteListing")}</p>
+                <div className="mt-3 flex justify-end gap-2">
+                  <button type="button" onClick={() => setConfirmOwnerDelete(false)} disabled={ownerWorking} className="h-9 rounded-lg px-3 text-xs font-semibold">{t("cancel")}</button>
+                  <button type="button" onClick={() => void removeOwnedListing()} disabled={ownerWorking} className="h-9 rounded-lg bg-red-600 px-3 text-xs font-semibold text-white disabled:opacity-60">{ownerWorking ? t("deletingListing") : t("deleteListing")}</button>
+                </div>
+              </div>}
+            </section>}
 
             <SurfaceCard className="p-3">
               <h2 className="mb-2 text-xs font-bold text-[var(--nm-secondary)]">{t("seller")}</h2>
@@ -278,7 +350,7 @@ function SellerProfileView({
   return (
     <section className="fixed inset-0 z-40 mx-auto min-h-dvh w-full max-w-[390px] overflow-y-auto bg-[var(--nm-page)] text-[var(--nm-text)]" role="dialog" aria-modal="true" aria-label={t("sellerProfile")}>
       <PageHeader title={t("sellerProfile")} theme={theme} onThemeChange={onThemeChange} language={language} onLanguageChange={onLanguageChange} t={t} onBack={onBack} backRef={backRef} />
-      {loading ? (
+      {loading && !seller ? (
         <>
           <p role="status" className="sr-only">{t("loadingSeller")}</p>
           <SellerProfileSkeleton />
@@ -286,7 +358,7 @@ function SellerProfileView({
       ) : error ? (
         <div className="flex min-h-[45vh] flex-col items-center justify-center gap-3 px-6 text-center">
           <p role="alert" className="text-sm text-[var(--nm-muted)]">{t("sellerLoadFailed")}</p>
-          <button type="button" onClick={() => setRetryKey((key) => key + 1)} className="rounded-lg bg-[var(--nm-action)] px-4 py-2 text-xs font-bold text-white">{t("retry")}</button>
+          <RefreshButton onClick={() => setRetryKey((key) => key + 1)} refreshing={loading} label="refreshSellerProfile" t={t} />
         </div>
       ) : seller ? (
         <main className="px-4 pb-10 pt-4">
@@ -294,7 +366,11 @@ function SellerProfileView({
             <h2 id="seller-profile-heading" className="text-base font-bold">{seller.displayName}</h2>
             {seller.telegramUsername && <a className="mt-1 inline-block text-sm text-brand-500" href={telegramUrl(seller.telegramUsername)} target="_blank" rel="noopener noreferrer">@{seller.telegramUsername}</a>}
           </SurfaceCard>
-          <h2 className="mb-3 mt-5 text-sm font-bold">{t("availableListings")}</h2>
+          {error && <p role="alert" className="mt-3 text-sm text-red-600">{t("sellerLoadFailed")}</p>}
+          <div className="mb-3 mt-5 flex items-center justify-between gap-2">
+            <h2 className="text-sm font-bold">{t("availableListings")}</h2>
+            <RefreshButton onClick={() => setRetryKey((key) => key + 1)} refreshing={loading} label="refreshSellerProfile" t={t} />
+          </div>
           {listings.length ? <div className="grid gap-2">{listings.map((listing) => <ListingCard key={listing.id} listing={toCardListing(listing)} onDetails={(selected) => onListing(selected.id)} t={t} />)}
             {nextCursor && <div className="flex flex-col items-center gap-2 pt-2">
               {loadMoreError && <p role="alert" className="text-xs text-[var(--nm-muted)]">{t("sellerLoadFailed")}</p>}

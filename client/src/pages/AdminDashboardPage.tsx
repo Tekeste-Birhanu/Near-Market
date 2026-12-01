@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { apiRequest } from "../api/client";
-import { AppearanceControls, BrandMark, Icon, SurfaceCard, type Theme } from "../components/SharedUI";
+import { AppearanceControls, BrandMark, Icon, RefreshButton, SurfaceCard, type Theme } from "../components/SharedUI";
 import type { Language, Translator } from "../i18n/translations";
 
 type Metrics = {
@@ -72,10 +72,10 @@ export function AdminDashboardPage({
       </header>
 
       <section aria-label={t("dashboard")} aria-busy={status === "loading"}>
-        {status === "error" ? (
+        {status === "error" && !metrics ? (
           <div className="mt-5 rounded-2xl border border-red-500/30 bg-red-500/5 p-4" role="alert">
             <p className="text-sm text-[var(--nm-text)]">{t("dashboardLoadFailed")}</p>
-            <button type="button" onClick={() => setRetry((value) => value + 1)} className="mt-3 min-h-10 rounded-xl bg-brand-500 px-4 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">{t("retry")}</button>
+            <RefreshButton onClick={() => setRetry((value) => value + 1)} refreshing={false} label="refreshDashboard" t={t} />
           </div>
         ) : (
           <>
@@ -84,25 +84,18 @@ export function AdminDashboardPage({
               <p className="text-xs text-[var(--nm-muted)]">
                 {status === "ready" && timeLabel ? `${t("asOf")} ${timeLabel}` : "\u00a0"}
               </p>
-              <button
-                type="button"
-                onClick={() => setRetry((n) => n + 1)}
-                disabled={status === "loading"}
-                aria-label={t("refreshDashboard")}
-                className="flex h-7 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-brand-500 hover:bg-[var(--nm-hover)] disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
-              >
-                <Icon name="refresh" className="h-3.5 w-3.5" />
-                {t("refresh")}
-              </button>
+              <RefreshButton onClick={() => setRetry((n) => n + 1)} refreshing={status === "loading"} label="refreshDashboard" t={t} />
             </div>
 
+            {status === "error" && <p role="alert" className="mb-2 text-sm text-red-600">{t("dashboardLoadFailed")}</p>}
+
             <div className="grid grid-cols-2 gap-2" aria-live="polite">
-              <MetricCard icon="users" label={t("totalUsers")} value={status === "loading" ? null : metrics?.totalUsers ?? 0} />
-              <MetricCard icon="list" label={t("totalListings")} value={status === "loading" ? null : metrics?.totalListings ?? 0} />
-              <MetricCard icon="cube" label={t("itemListingsCount")} value={status === "loading" ? null : metrics?.totalItemListings ?? 0} />
-              <MetricCard icon="home" label={t("houseRentalListingsCount")} value={status === "loading" ? null : metrics?.totalHouseRentalListings ?? 0} />
+              <MetricCard icon="users" label={t("totalUsers")} value={status === "loading" && !metrics ? null : metrics?.totalUsers ?? 0} />
+              <MetricCard icon="list" label={t("totalListings")} value={status === "loading" && !metrics ? null : metrics?.totalListings ?? 0} />
+              <MetricCard icon="cube" label={t("itemListingsCount")} value={status === "loading" && !metrics ? null : metrics?.totalItemListings ?? 0} />
+              <MetricCard icon="home" label={t("houseRentalListingsCount")} value={status === "loading" && !metrics ? null : metrics?.totalHouseRentalListings ?? 0} />
               <SurfaceCard className="col-span-2 p-3.5">
-                {status === "loading" ? (
+                {status === "loading" && !metrics ? (
                   <div className="animate-shimmer" role="status" aria-label={t("loadingListings")}>
                     <div className="h-4 w-2/3 rounded bg-[var(--nm-hover)]" />
                     <div className="mt-4 space-y-3">

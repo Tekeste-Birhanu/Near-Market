@@ -56,7 +56,9 @@ export function parseListingFields(body: unknown): ParsedFields | undefined {
     : [...COMMON_FIELDS, "rentalAddress"];
   if (Object.keys(fields).some((key) => !allowedFields.includes(key))) return undefined;
 
-  if (typeof fields.description !== "string" || !fields.description.trim() || fields.description.trim().length > 5000) return undefined;
+  if (fields.description !== undefined && typeof fields.description !== "string") return undefined;
+  const description = typeof fields.description === "string" ? fields.description.trim() : "";
+  if (description.length > 5000) return undefined;
   let priceAmount: string | null;
   if (typeof fields.priceAmount !== "string") return undefined;
   if (fields.priceAmount === "") {
@@ -73,7 +75,7 @@ export function parseListingFields(body: unknown): ParsedFields | undefined {
     return {
       listingType: "ITEM",
       title: fields.title.trim(),
-      description: fields.description.trim(),
+      description,
       itemCategory: fields.category,
       itemCondition: fields.condition,
       rentalAddress: null,
@@ -85,7 +87,7 @@ export function parseListingFields(body: unknown): ParsedFields | undefined {
   return {
     listingType: "HOUSE_RENTAL",
     title: fields.rentalAddress.trim(),
-    description: fields.description.trim(),
+    description,
     itemCategory: null,
     itemCondition: null,
     rentalAddress: fields.rentalAddress.trim(),

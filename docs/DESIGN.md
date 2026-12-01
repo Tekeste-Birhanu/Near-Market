@@ -2,7 +2,6 @@
 
 ## 1. Design direction
 - **Product feel:** Familiar and easy to use inside Telegram, with a distinct Near Market identity.
-- **Appearance controls:** Reuse the same English/Amharic and Light/Dark toggles at the top right on every page. In the marketplace app, show Near Market branding on Listings only; other pages use their own page titles. In the Admin Mini App, show Near Market branding on Dashboard only; Listings, Post, and Profile use their own page titles. Default to English and Dark mode; persist both choices locally. Do not use Telegram's active theme as the default or override the user's selection.
 - **Primary audience:** Buyers and sellers browsing and posting items or whole-house rentals, plus admins using the Admin Mini App.
 - **Design priorities:** Make listings easy to scan, keep prices and contact actions clear, and keep posting straightforward on mobile.
 
@@ -52,10 +51,11 @@ Use a shared card surface with a consistent radius, border, and background throu
 |---|---|---|
 | Bottom navigation | Move between main areas of the Mini App. | Show an icon and label for Listings, Post, and Profile. The Admin Mini App also has Dashboard and Users (order: Dashboard · Users · Listings · Post · Profile). |
 | Listing type tabs | Switch between Items and House rentals within Listings. | Place a simple tab bar outside and below the branding/search card, with a clear gap. Keep it on the page background without a separate card. Items is selected by default. Search applies only to the selected tab and sits above the tabs. Show a faint baseline across the row and an active underline spanning the selected tab segment; color the selected label blue. Allow horizontal swipes on listing content to switch tabs without interrupting vertical scrolling or controls. |
-| Search and filters | Find listings in the selected listing type. | Keep filters hidden until Filter is tapped; show controls inline on Listings. Use app-styled, keyboard-accessible dropdowns. Include Clear filters to reset visible filter values without closing the panel or clearing search. |
+| Search and filters | Find listings in the selected listing type. | Keep filters hidden until Filter is tapped; show controls inline on Listings. Use app-styled, keyboard-accessible dropdowns. Include Clear filters to reset visible filter values without closing the panel or clearing search. Admin Listings also has a status filter, defaulting to Available; this filter is not shown to regular users. |
+| Manual refresh | Reload the data for the current screen. | Reuse one labeled Refresh button on Listings (including Admin Listings), Profile > My listings, seller profiles, and the Admin Dashboard. Keep the current tab, search, filters, and sort; reset paginated results to the first page. Disable the control and show a refreshing state while loading. Keep already loaded content visible during refresh, and show an inline error with the existing content if refresh fails. |
 | Appearance controls | Keep app language and theme settings consistent across pages. | Reuse the same 36px English/Amharic and Light/Dark toggles at the top right of every page. Keep page headers 64px tall, with 20px horizontal insets and the same safe-area top inset. On non-brand page headers, pair a 36px soft-accent icon tile with a 16px bold page title. Set a consistent 16px gap between the header and the first content block on every page. In the marketplace app, show Near Market branding on Listings only; in the Admin Mini App, show it on Dashboard only. Other pages show their own title. Default to English and Dark mode; persist both choices locally. The app theme is independent of Telegram's theme. |
 | Profile card | Identify the signed-in seller and provide a Settings shortcut. | Show the seller's display name and Telegram username when available, plus a gear button. The gear opens a separate Settings view; it is not a Profile tab. |
-| Listing card | Summarize a listing in the feed. | Stack cards vertically. Use a square image at about one-third width, with a compact heading, prominent price, and a compact Contact button beside a compact View details button. Item cards show their seller-entered title and New or Used. Rental cards use the localized House rental label as the heading and show the seller-entered address. Use the same layout for both listing types. |
+| Listing card | Summarize a listing in the feed. | Stack cards vertically. Use a square image at about one-third width, with a compact heading, prominent price, and a compact Contact button beside a compact View details button. Item cards show their seller-entered title and New or Used. Rental cards use the localized House rental label as the heading and show the seller-entered address. Available owner listings replace Contact with a three-dot owner menu. Close the menu on outside click or Escape. Use the same layout for both listing types. |
 | Photo gallery | Display listing photos on the details page. | Show a large main photo at the top and allow swiping through up to three photos. |
 | Listing form | Create or edit a listing. | Use one scrollable form for each listing type. Show uploaded photos as thumbnails with a remove control. Place Discard draft and Publish at the end of the form, with enough bottom spacing to clear the fixed navigation. |
 | Dashboard metric card | Present admin marketplace totals and the item category mix. | Show total users, total retained listings, item listings, and house rentals in separate summary cards. Use a wider card with Electronics, Clothing, Furniture, and Other counts in descending count order and alphabetical tie order. Include sold and unavailable listings; exclude house rentals from the category breakdown. |
@@ -73,6 +73,7 @@ Use a shared card surface with a consistent radius, border, and background throu
 - **Purpose:** Let buyers review a listing and choose how to contact its seller.
 - **Layout and hierarchy:** Show a large photo at the top, followed by listing information and contact options. Allow buyers to swipe through up to three photos.
 - **Visual details:** Keep price easy to find. Show optional phone contact here, along with the Telegram contact action; do not put the phone number in the feed.
+- **Owner actions:** On the same full details page, show Edit, Mark sold/Unavailable (or Mark available), and Delete with confirmation for the owner.
 - **Related flow:** J-01 in `APP_FLOW.md`.
 
 ### Profile and Settings
@@ -85,7 +86,7 @@ Use a shared card surface with a consistent radius, border, and background throu
 - **Purpose:** Let sellers enter the details for the selected listing type.
 - **Layout and hierarchy:** Use one scrollable page per form, grouped into distinct Details, Price, and Photos cards. Give each card a concise heading and consistent internal spacing. Place Discard draft and Publish at the end of the form, with enough bottom spacing to clear the fixed navigation. Display selected photos as thumbnails with a remove control and show the current photo count out of three.
 - **Form spacing:** Keep 8px between a field label and its control, including the Price label and its pricing choices, and 12px between field groups. Use these same gaps in the item, rental, listing-edit, and profile-settings forms.
-- **Type-specific fields:** Ask for a seller-entered title on item forms only. House rental forms do not have a title field; use the localized House rental label in the UI and show the required seller-entered address as the rental's identifying detail.
+- **Type-specific fields:** Ask for a seller-entered title on item forms only. Description is optional on both forms. House rental forms do not have a title field; use the localized House rental label in the UI and show the required seller-entered address as the rental's identifying detail.
 - **Text areas:** Keep description and house address boxes at a fixed height; users can scroll within them but cannot resize them.
 - **Form controls:** Use app-styled, keyboard-accessible dropdowns for item category and radio buttons for the two condition choices (New and Used). For pricing, use mutually exclusive “Set a price” and “Contact for price” radio choices. Show the amount only with “Set a price” selected. Avoid browser-native selectors.
 - **Related flow:** J-02 and J-03 in `APP_FLOW.md`.
@@ -103,7 +104,7 @@ Use a shared card surface with a consistent radius, border, and background throu
 
 ### Admin listing review
 - **Purpose:** Let admins inspect retained listings and remove prohibited or otherwise unsuitable listings.
-- **Layout and behavior:** Reuse the Items and House rentals tabs, search, filters, and listing cards from Listings. Admin results include sold and unavailable listings. Details show the listing status and photos; provide a destructive Remove listing action with a confirmation that explains the seller will be notified.
+- **Layout and behavior:** Reuse the Items and House rentals tabs, search, filters, and listing cards from Listings. Admin results show Available by default; an admin-only status filter selects Sold or Unavailable results. Details show listing status and photos; provide a destructive Remove listing action with a confirmation that explains the seller will be notified.
 - **Related flow:** J-04 in `APP_FLOW.md`.
 
 ### Admin user management
@@ -133,6 +134,3 @@ Use a shared card surface with a consistent radius, border, and background throu
 - **Labels and messages:** Localize interface labels and messages in English by default, with the Amharic toggle beside the theme toggle at the top right of every page. Keep seller-entered listing text in the language the seller chose; do not imply it is translated.
 - **Dates, numbers, and localization:** Format listing prices in ETB. House rental prices are identified as monthly, consistent with the product requirements.
 - **Errors:** State what happened and what the user can do next in plain language.
-
-## 9. Open design questions
-None currently identified.

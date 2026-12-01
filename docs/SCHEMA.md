@@ -2,9 +2,10 @@
 
 ## 1. Overview
 
-- **Database:** PostgreSQL, accessed by the server through Prisma ORM 7.
+- **Database / storage:** PostgreSQL, accessed by the server through Prisma ORM 7.
 - **Normalization:** Keep the core data in third normal form. Store users, listings, and listing images as separate entities. Use PostgreSQL enum types for fixed values that have no additional attributes.
 - **Source of truth:** PostgreSQL stores users, listings, and image data. Admin dashboard totals are calculated from user and listing records; there is no separate metrics table.
+- **Conventions:** Use UUID primary keys, snake_case PostgreSQL names, and UTC timestamps. Telegram user IDs are unique and internal. Listing images are referenced by foreign key and cascade when a listing is deleted.
 - **Images:** Store validated, compressed WebP image bytes in PostgreSQL `bytea`. Accept one to three JPEG, PNG, or non-animated WebP uploads per listing, up to 5 MB and 25 megapixels per uploaded image; orient and resize to fit 1600 × 1600 before storage.
 - **Registration:** Create or update a user record from validated Telegram identity data when the user opens the Mini App. Users can browse without a username, but must have a Telegram username to post.
 
@@ -40,7 +41,7 @@
 | `seller_id` | UUID | Yes | Foreign key to `users.id`. |
 | `listing_type` | `listing_type` enum | Yes | `ITEM` or `HOUSE_RENTAL`; drives the separate feed and form. |
 | `title` | TEXT | Yes | Seller-entered item name. For house rentals, the server stores the required rental address here as an internal compatibility/search value; rental clients do not enter or display it as a title. |
-| `description` | TEXT | Yes | Seller-entered text, kept in the language supplied. |
+| `description` | TEXT | Yes | Optional seller-entered text, kept in the language supplied. Store an empty string when omitted. |
 | `item_category` | `item_category` enum | No | `ELECTRONICS`, `CLOTHING`, `FURNITURE`, or `OTHER`; required for items and empty for house rentals. |
 | `item_condition` | `item_condition` enum | No | `NEW` or `USED`; required for items and empty for house rentals. |
 | `rental_address` | TEXT | No | Seller-entered address; required for house rentals and empty for items. |
@@ -71,6 +72,7 @@
 | `image_bytes` | BYTEA | Yes | Validated and compressed image content. |
 
 - **Entity constraints:** A listing has one to three images. Position must be between 1 and 3. The backend enforces the minimum of one image when creating or editing a listing; the database enforces the maximum through the unique positions and range constraint.
+- **Sensitive data:** Image bytes may contain seller-uploaded photos; access follows the visibility rules for the associated listing.
 - **Related requirements:** F-03.
 
 ### Fixed enum values
@@ -118,7 +120,7 @@ Search and price/category filters use the listing fields. Add specialized indexe
 ## 6. Access and data lifecycle
 
 - **Ownership / tenant boundaries:** Each listing belongs to one user. The backend scopes seller operations to that user's authenticated ID.
-- **Read / write permissions:** Public feeds and listing details expose available listings. Owners can read and manage their retained listings regardless of availability. Admin-only removal, user management, and dashboard queries require server-side admin authorization. Blocked users' listings are excluded from all public feeds and seller profile pages; the admin can still view registered users (including blocked ones) through the Users tab.
+- **Read / write permissions:** Public feeds expose available listings, including the current user's available listings. Owners can read and manage their retained listings regardless of availability. Admin listing feeds default to Available and allow an admin-only status filter for Sold or Unavailable; detail and removal access require server-side admin authorization. Blocked users' listings are excluded from all public feeds and seller profile pages; the admin can still view registered users (including blocked ones) through the Users tab.
 - **Image access:** Public users can retrieve images for available listings. The listing owner and an authorized admin can retrieve images for retained listings regardless of availability, so they can manage or inspect those listings.
 - **Retention / deletion:** Listings remain until the seller deletes them or an admin removes them. Deleting a listing also deletes its image rows. No automatic expiry or audit history is required for v1.
 - **Privacy:** Keep phone numbers out of listing feeds; return them only with listing details. Protect Telegram identity and admin fields from client writes.
@@ -127,7 +129,7 @@ Search and price/category filters use the listing fields. Add specialized indexe
 
 - **Migration approach:** Use Prisma ORM 7 migrations committed with the server code. Include SQL constraints in migrations where needed to enforce type-specific fields and image position limits.
 - **Seed data:** No production seed data is required. Any local development fixtures must use fictional records and remain separate from production.
-- **Compatibility / recovery:** Review generated migrations before applying them to a deployed database. Back up production data before schema changes that can remove or rewrite records.
+- **Migration compatibility:** Review generated migrations before applying them to a deployed database. Back up production data before schema changes that can remove or rewrite records.
 
 ## 8. Example records
 
@@ -140,7 +142,3 @@ House rental:        listing_type=HOUSE_RENTAL, item_category=NULL,
                      item_condition=NULL, rental_address=<seller-entered address>
 Contact for price:   price_amount=NULL
 ```
-
-## 9. Open schema questions
-
-None currently identified for the MVP. Hosting remains an architecture decision and is tracked in `ARCHITECTURE.md`.

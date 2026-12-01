@@ -205,37 +205,70 @@ export function ListingCard({
   onDetails,
   t,
   adminMode = false,
+  owner = false,
+  onEdit,
+  onStatusChange,
+  onDelete,
 }: {
   listing: PreviewListing;
   onDetails: (listing: PreviewListing) => void;
   t: (key: TranslationKey) => string;
   adminMode?: boolean;
+  owner?: boolean;
+  onEdit?: (listing: PreviewListing) => void;
+  onStatusChange?: (listing: PreviewListing) => void;
+  onDelete?: (listing: PreviewListing) => void;
 }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const closeOnOutsidePointer = (event: PointerEvent) => {
+      if (event.target instanceof Node && !menuRef.current?.contains(event.target)) setMenuOpen(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOnOutsidePointer);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsidePointer);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [menuOpen]);
   const badge = listing.type === "ITEM"
     ? t(listing.condition === "New" ? "new" : "used")
     : t("houseRental");
   const title = listing.type === "ITEM" ? listing.title : t("houseRental");
 
   return (
-    <SurfaceCard as="article" className="flex h-[124px] min-w-0 gap-2.5 overflow-hidden p-2 transition-colors hover:border-[color-mix(in_srgb,var(--nm-text)_24%,transparent)]">
+    <SurfaceCard as="article" className="relative flex h-[124px] min-w-0 gap-2.5 overflow-visible p-2 transition-colors hover:border-[color-mix(in_srgb,var(--nm-text)_24%,transparent)]">
       <ListingImage url={listing.image} alt={listing.title} className="aspect-square w-[31%] shrink-0 self-center rounded-[10px] object-cover" t={t} />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col py-0.5 pr-0.5">
         <div className="min-h-0 min-w-0">
           <div className="flex min-w-0 items-start gap-1.5">
             <h3 className="line-clamp-2 min-w-0 flex-1 text-[13px] font-bold leading-[17px] tracking-tight text-[var(--nm-text)]">{title}</h3>
             {listing.type === "ITEM" && <span className="mt-px shrink-0 rounded-full bg-[var(--nm-accent-soft)] px-2 py-1 text-[9.5px] font-bold leading-3 text-[var(--nm-accent-text)]">{badge}</span>}
+            {owner && <div ref={menuRef} className="relative -mr-1 -mt-1 shrink-0">
+              <button type="button" aria-label={t("listingActions")} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--nm-muted)] hover:bg-[var(--nm-hover)] focus-visible:outline-2 focus-visible:outline-brand-500"><Icon name="more" className="h-5 w-5" /></button>
+              {menuOpen && <div role="menu" className="absolute right-0 top-8 z-20 min-w-32 rounded-xl border border-[var(--nm-border)] bg-[var(--nm-surface-raised)] p-1 shadow-lg">
+                <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); onEdit?.(listing); }} className="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-[var(--nm-text)] hover:bg-[var(--nm-hover)]">{t("editListing")}</button>
+                <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); onStatusChange?.(listing); }} className="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-[var(--nm-text)] hover:bg-[var(--nm-hover)]">{t(listing.status && listing.status !== "AVAILABLE" ? "markAvailable" : listing.type === "ITEM" ? "markSold" : "markUnavailable")}</button>
+                <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); onDelete?.(listing); }} className="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-red-600 hover:bg-[var(--nm-hover)]">{t("deleteListing")}</button>
+              </div>}
+            </div>}
           </div>
           <div className="mt-1 flex min-w-0 items-baseline justify-between gap-1">
             <p className="flex min-w-0 items-baseline gap-1 whitespace-nowrap text-[15px] font-extrabold leading-[19px] tracking-tight text-[var(--nm-text)]">
               {listing.price === null ? t("contactForPrice") : `ETB ${listing.price.toLocaleString("en-ET")}`}
               {listing.type === "HOUSE_RENTAL" && <span className="text-[10px] font-medium text-[var(--nm-muted)]">{t("month")}</span>}
             </p>
-            {adminMode && listing.status && <span className="shrink-0 text-[9px] font-semibold text-[var(--nm-muted)]">{t(listing.status === "SOLD" ? "sold" : listing.status === "UNAVAILABLE" ? "unavailable" : "available")}</span>}
+            {(adminMode || owner) && listing.status && <span className="shrink-0 text-[9px] font-semibold text-[var(--nm-muted)]">{t(listing.status === "SOLD" ? "sold" : listing.status === "UNAVAILABLE" ? "unavailable" : "available")}</span>}
           </div>
           {listing.type === "HOUSE_RENTAL" && <p className="mt-0.5 truncate text-[11px] leading-3.5 text-[var(--nm-secondary)]">{listing.address}</p>}
         </div>
         <div className="mt-auto flex shrink-0 gap-[7px] pt-1">
-          {listing.sellerUsername ? (
+          {!owner && (listing.sellerUsername ? (
             <a href={`https://t.me/${encodeURIComponent(listing.sellerUsername.replace(/^@/, ""))}`} target="_blank" rel="noopener noreferrer" className="flex h-[34px] w-fit max-w-full min-w-0 flex-none items-center justify-center gap-1 whitespace-nowrap rounded-[10px] bg-[var(--nm-action)] px-2 text-[11px] font-bold text-white transition-colors hover:bg-[var(--nm-action-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 active:scale-[0.98] active:bg-[var(--nm-action-hover)]">
               <Icon name="send" className="h-3.5 w-3.5" />{t("contact")}
             </a>
@@ -243,7 +276,7 @@ export function ListingCard({
             <button type="button" disabled className="flex h-[34px] w-fit max-w-full min-w-0 flex-none items-center justify-center gap-1 whitespace-nowrap rounded-[10px] bg-[var(--nm-action)] px-2 text-[11px] font-bold text-white opacity-50" aria-label={t("sellerContactUnavailable")}>
               <Icon name="send" className="h-3.5 w-3.5" />{t("contact")}
             </button>
-          )}
+          ))}
           <button type="button" onClick={() => onDetails(listing)} className="flex h-[34px] w-fit max-w-full min-w-0 flex-none items-center justify-center gap-0.5 rounded-[10px] border border-[var(--nm-border)] bg-transparent px-2 text-[11px] font-bold text-[var(--nm-text)] transition-colors hover:bg-[var(--nm-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 active:scale-[0.98] active:bg-[var(--nm-hover)]">
             <span className="truncate">{t("viewDetails")}</span><Icon name="chevron" className="h-3.5 w-3.5 shrink-0 max-[350px]:hidden" />
           </button>
@@ -257,11 +290,26 @@ export function ListingDetailsDialog({
   listing,
   onClose,
   t,
+  owner = false,
+  confirmDeleteOnOpen = false,
+  onDelete,
 }: {
   listing: PreviewListing;
   onClose: () => void;
   t: (key: TranslationKey) => string;
+  owner?: boolean;
+  confirmDeleteOnOpen?: boolean;
+  onDelete?: () => Promise<void>;
 }) {
+  const [confirmDelete, setConfirmDelete] = useState(confirmDeleteOnOpen);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  async function confirmRemoval() {
+    if (!onDelete) return;
+    setDeleting(true);
+    setDeleteError("");
+    try { await onDelete(); } catch { setDeleteError(t("listingDeleteFailed")); setDeleting(false); }
+  }
   return (
     <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/40 px-3" role="presentation" onClick={onClose}>
       <section role="dialog" aria-modal="true" aria-labelledby="details-title" onClick={(event) => event.stopPropagation()} className="mb-[max(10px,env(safe-area-inset-bottom))] w-full max-w-[366px] rounded-3xl border border-[var(--nm-border)] bg-[var(--nm-surface)] p-4 shadow-xl">
@@ -277,9 +325,19 @@ export function ListingDetailsDialog({
         </div>
         {listing.address && <p className="mt-3 text-sm text-[var(--nm-muted)]">{listing.address}</p>}
         <p className="mt-3 whitespace-pre-wrap text-sm leading-5 text-[var(--nm-muted)]">{listing.description || t("descriptionUnavailable")}</p>
-        {listing.sellerUsername && <a href={`https://t.me/${encodeURIComponent(listing.sellerUsername.replace(/^@/, ""))}`} target="_blank" rel="noopener noreferrer" className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--nm-action)] text-sm font-bold text-white hover:bg-[var(--nm-action-hover)]">
+        {!owner && listing.sellerUsername && <a href={`https://t.me/${encodeURIComponent(listing.sellerUsername.replace(/^@/, ""))}`} target="_blank" rel="noopener noreferrer" className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--nm-action)] text-sm font-bold text-white hover:bg-[var(--nm-action-hover)]">
           <Icon name="send" className="h-4 w-4" />{t("contactSeller")}
         </a>}
+        {owner && <div className="mt-4 border-t border-[var(--nm-border)] pt-3">
+          {!confirmDelete ? <button type="button" onClick={() => setConfirmDelete(true)} className="h-10 w-full rounded-xl border border-red-300 text-sm font-semibold text-red-600">{t("deleteListing")}</button> : <div className="rounded-xl bg-red-500/5 p-3">
+            <p className="text-sm text-[var(--nm-text)]">{t("confirmDeleteListing")}</p>
+            {deleteError && <p role="alert" className="mt-2 text-xs text-red-600">{deleteError}</p>}
+            <div className="mt-3 flex justify-end gap-2">
+              <button type="button" disabled={deleting} onClick={() => { setConfirmDelete(false); setDeleteError(""); }} className="h-9 rounded-lg px-3 text-xs font-semibold text-[var(--nm-secondary)] disabled:opacity-50">{t("cancel")}</button>
+              <button type="button" disabled={deleting} onClick={() => void confirmRemoval()} className="h-9 rounded-lg bg-red-600 px-3 text-xs font-semibold text-white disabled:opacity-50">{deleting ? t("deletingListing") : t("deleteListing")}</button>
+            </div>
+          </div>}
+        </div>}
       </section>
     </div>
   );

@@ -5,7 +5,7 @@ export type Theme = "light" | "dark";
 export type MainPage = "dashboard" | "users" | "listings" | "post" | "profile";
 export type IconName =
   | "search" | "filter" | "list" | "plus" | "profile" | "send"
-  | "chevron" | "home" | "cube" | "image" | "trash" | "close" | "sun" | "moon" | "settings" | "users" | "dashboard" | "refresh";
+  | "chevron" | "home" | "cube" | "image" | "trash" | "close" | "sun" | "moon" | "settings" | "users" | "dashboard" | "refresh" | "more";
 
 type SurfaceCardProps<T extends ElementType> = {
   as?: T;
@@ -84,6 +84,7 @@ const iconPaths: Record<IconName, ReactNode> = {
   users: <><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="10" cy="7" r="4" /><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></>,
   dashboard: <><rect x="3" y="3" width="8" height="8" rx="1.5" /><rect x="13" y="3" width="8" height="5" rx="1.5" /><rect x="13" y="10" width="8" height="11" rx="1.5" /><rect x="3" y="13" width="8" height="8" rx="1.5" /></>,
   refresh: <><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></>,
+  more: <><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></>,
 };
 
 export function Icon({ name, className = "h-5 w-5" }: { name: IconName; className?: string }) {
@@ -91,6 +92,27 @@ export function Icon({ name, className = "h-5 w-5" }: { name: IconName; classNam
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
       {iconPaths[name]}
     </svg>
+  );
+}
+
+export function RefreshButton({ onClick, refreshing, label, t }: {
+  onClick: () => void;
+  refreshing: boolean;
+  label: TranslationKey;
+  t: Translator;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={refreshing}
+      aria-label={t(label)}
+      aria-busy={refreshing || undefined}
+      className="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-brand-500 hover:bg-[var(--nm-hover)] disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+    >
+      <Icon name="refresh" className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
+      {t(refreshing ? "refreshing" : "refresh")}
+    </button>
   );
 }
 

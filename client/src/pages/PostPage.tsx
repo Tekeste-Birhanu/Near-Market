@@ -141,7 +141,6 @@ function ItemListingForm({ userId, t, onDirtyChange, onPublished, onBack }: {
     event.preventDefault();
     const nextErrors: Record<string, string> = {};
     if (!draft.title.trim()) nextErrors.title = t("fieldRequired");
-    if (!draft.description.trim()) nextErrors.description = t("fieldRequired");
     if (!draft.category) nextErrors.category = t("fieldRequired");
     if (!draft.condition) nextErrors.condition = t("fieldRequired");
     if (!draft.contactForPrice && (!draft.priceAmount.trim() || !/^\d{1,10}(?:\.\d{1,2})?$/.test(draft.priceAmount) || Number(draft.priceAmount) < 0)) nextErrors.priceAmount = t("fieldRequired");
@@ -190,7 +189,7 @@ function ItemListingForm({ userId, t, onDirtyChange, onPublished, onBack }: {
         </label>
 
         <label className={labelClass}>
-          <span>{t("itemDescription")}</span>
+          <span>{t("itemDescription")} ({t("optional")})</span>
           <textarea maxLength={5000} rows={4} value={draft.description} onChange={(event) => updateDraft("description", event.target.value)} aria-invalid={Boolean(errors.description)} aria-describedby={errors.description ? "item-description-error" : undefined} className={`${fieldClass} h-auto min-h-24 resize-none py-2.5`} />
           {errors.description && <span id="item-description-error" className="block text-xs font-normal text-red-500">{errors.description}</span>}
         </label>
@@ -403,7 +402,6 @@ function HouseRentalForm({ userId, t, onDirtyChange, onPublished, onBack }: {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const nextErrors: Record<string, string> = {};
-    if (!draft.description.trim()) nextErrors.description = t("fieldRequired");
     if (!draft.rentalAddress.trim()) nextErrors.rentalAddress = t("fieldRequired");
     if (!draft.contactForPrice && (!draft.priceAmount.trim() || !/^\d{1,10}(?:\.\d{1,2})?$/.test(draft.priceAmount) || Number(draft.priceAmount) < 0)) nextErrors.priceAmount = t("fieldRequired");
     if (images.length < 1) setImageError(t("photoRequired"));
@@ -440,7 +438,7 @@ function HouseRentalForm({ userId, t, onDirtyChange, onPublished, onBack }: {
       <form ref={formRef} onSubmit={(event) => void submit(event)} noValidate aria-label={t("postHouseRental")} className="space-y-3 pb-4">
         <SurfaceCard aria-labelledby="rental-details-heading" className="space-y-3 p-4">
           <h2 id="rental-details-heading" className="mb-1 text-sm font-bold text-[var(--nm-text)]">{t("rentalDetails")}</h2>
-          <label className={labelClass}><span>{t("itemDescription")}</span><textarea maxLength={5000} rows={4} value={draft.description} onChange={(event) => updateDraft("description", event.target.value)} aria-invalid={Boolean(errors.description)} aria-describedby={errors.description ? "rental-description-error" : undefined} className={`${fieldClass} h-auto min-h-24 resize-none py-2.5`} />{errors.description && <span id="rental-description-error" className="block text-xs font-normal text-red-500">{errors.description}</span>}</label>
+          <label className={labelClass}><span>{t("itemDescription")} ({t("optional")})</span><textarea maxLength={5000} rows={4} value={draft.description} onChange={(event) => updateDraft("description", event.target.value)} aria-invalid={Boolean(errors.description)} aria-describedby={errors.description ? "rental-description-error" : undefined} className={`${fieldClass} h-auto min-h-24 resize-none py-2.5`} />{errors.description && <span id="rental-description-error" className="block text-xs font-normal text-red-500">{errors.description}</span>}</label>
           <label className={labelClass}><span>{t("rentalAddress")}</span><textarea maxLength={300} rows={2} value={draft.rentalAddress} onChange={(event) => updateDraft("rentalAddress", event.target.value)} aria-invalid={Boolean(errors.rentalAddress)} aria-describedby={errors.rentalAddress ? "rental-address-error" : undefined} className={`${fieldClass} h-auto min-h-16 resize-none py-2.5`} />{errors.rentalAddress && <span id="rental-address-error" className="block text-xs font-normal text-red-500">{errors.rentalAddress}</span>}</label>
         </SurfaceCard>
         <SurfaceCard aria-labelledby="rental-price-heading" className="space-y-3 p-4">

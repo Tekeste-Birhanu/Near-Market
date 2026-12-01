@@ -1,22 +1,34 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AppearanceControls, BrandMark, Icon, PageTitle, SurfaceCard, type Theme } from "../components/SharedUI";
+import { AppearanceControls, BrandMark, Icon, PageTitle, RefreshButton, SurfaceCard, type Theme } from "../components/SharedUI";
 import { FilterDropdown, ListingCard, ListingCardSkeleton, ListingDetailsDialog } from "../components/ListingComponents";
 import { previewListings, type ListingType, type PreviewListing } from "../data/listings";
 import type { Language, Translator } from "../i18n/translations";
 import { apiRequest } from "../api/client";
 import { toCardListing, type ListingFeedResponse } from "../api/listings";
 import { ListingViews } from "./ListingViews";
+import { ListingEditor } from "./ProfilePage";
+import { deleteListing, updateListingStatus } from "../api/listings";
+import { invalidateImages } from "../api/image-cache";
 
 type ViewRoute = { kind: "listing"; listingId: string } | { kind: "seller"; sellerId: string };
 
-function buildFeedParams(type: ListingType, query: string, category: string, condition: string, price: string, sort: "NEWEST" | "OLDEST", cursor?: string): URLSearchParams {
+function buildFeedParams(type: ListingType, query: string, category: string, condition: string, price: string, sort: "NEWEST" | "OLDEST", cursor?: string, status?: "AVAILABLE" | "SOLD" | "UNAVAILABLE"): URLSearchParams {
   const params = new URLSearchParams({ type, limit: "20" });
   if (sort === "OLDEST") params.set("sort", sort);
+  if (status) params.set("status", status);
   if (query.trim()) params.set("q", query.trim());
   if (type === "ITEM" && category !== "All categories") params.set("category", category === "Electronics" ? "ELECTRONICS" : category.toUpperCase());
   if (type === "ITEM" && condition !== "Any condition") params.set("condition", condition.toUpperCase());
   if (price === "Under 5,000") params.set("maxPrice", "4999.99");
-  if (price === "5,000+") params.set("minPrice", "5000");
+  if (price === "5,000–19,999") {
+    params.set("minPrice", "5000");
+    params.set("maxPrice", "19999.99");
+  }
+  if (price === "20,000–39,999") {
+    params.set("minPrice", "20000");
+    params.set("maxPrice", "39999.99");
+  }
+  if (price === "40,000+") params.set("minPrice", "40000");
   if (cursor) params.set("cursor", cursor);
   return params;
 }
@@ -32,6 +44,8 @@ export function ListingsPage({
   newListingId,
   onNewListingOpened,
   adminMode = false,
+  currentUserId,
+  onDirtyChange = () => {},
 }: {
   theme: Theme;
   onThemeChange: (theme: Theme) => void;
@@ -43,6 +57,8 @@ export function ListingsPage({
   newListingId?: string | null;
   onNewListingOpened?: () => void;
   adminMode?: boolean;
+  currentUserId?: string;
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const [activeTab, setActiveTab] = useState<ListingType>("ITEM");
   const [showFilters, setShowFilters] = useState(false);
@@ -50,6 +66,7 @@ export function ListingsPage({
   const [category, setCategory] = useState("All categories");
   const [condition, setCondition] = useState("Any condition");
   const [price, setPrice] = useState("Any price");
+  const [adminStatus, setAdminStatus] = useState<"AVAILABLE" | "SOLD" | "UNAVAILABLE">("AVAILABLE");
   const [sort, setSort] = useState<"NEWEST" | "OLDEST">("NEWEST");
   const [selectedListing, setSelectedListing] = useState<PreviewListing | null>(null);
   const [viewStack, setViewStack] = useState<ViewRoute[]>([]);
@@ -58,6 +75,9 @@ export function ListingsPage({
   const [feedStatus, setFeedStatus] = useState<"loading" | "ready" | "error">(previewMode ? "ready" : "loading");
   const [feedError, setFeedError] = useState("");
   const [retryKey, setRetryKey] = useState(0);
+  const [editingListingId, setEditingListingId] = useState<string | null>(null);
+  const [confirmDeleteOnOpen, setConfirmDeleteOnOpen] = useState(false);
+  const [ownerActionMessage, setOwnerActionMessage] = useState("");
   const swipeStart = useRef<{ x: number; y: number; blocked: boolean } | null>(null);
 
   useEffect(() => {
@@ -74,6 +94,7 @@ export function ListingsPage({
     setCategory("All categories");
     setCondition("Any condition");
     setPrice("Any price");
+    setAdminStatus("AVAILABLE");
   };
 
   const previewFeed = useMemo(() => {
@@ -86,7 +107,12 @@ export function ListingsPage({
         .includes(normalizedQuery);
       const matchesCategory = activeTab !== "ITEM" || category === "All categories" || listing.category === category;
       const matchesCondition = activeTab !== "ITEM" || condition === "Any condition" || listing.condition === condition;
-      const matchesPrice = price === "Any price" || (price === "Under 5,000" ? listing.price !== null && listing.price < 5_000 : listing.price !== null && listing.price >= 5_000);
+      const matchesPrice = price === "Any price" || (listing.price !== null && (
+        price === "Under 5,000" ? listing.price < 5_000 :
+          price === "5,000–19,999" ? listing.price >= 5_000 && listing.price < 20_000 :
+            price === "20,000–39,999" ? listing.price >= 20_000 && listing.price < 40_000 :
+              listing.price >= 40_000
+      ));
       return matchesQuery && matchesCategory && matchesCondition && matchesPrice;
     });
     return sort === "OLDEST" ? filtered.slice().reverse() : filtered;
@@ -96,7 +122,7 @@ export function ListingsPage({
     if (previewMode) return;
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
-      const params = buildFeedParams(activeTab, query, category, condition, price, sort);
+      const params = buildFeedParams(activeTab, query, category, condition, price, sort, undefined, adminMode ? adminStatus : undefined);
       setFeedStatus("loading");
       setFeedError("");
       setNextCursor(null);
@@ -116,16 +142,36 @@ export function ListingsPage({
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [activeTab, adminMode, category, condition, price, previewMode, query, retryKey, sort, t]);
+  }, [activeTab, adminMode, adminStatus, category, condition, price, previewMode, query, retryKey, sort, t]);
 
   const listings = previewMode ? previewFeed : feedListings;
 
-  const hasActiveFilters = category !== "All categories" || condition !== "Any condition" || price !== "Any price";
+  if (editingListingId) return <div className="mx-auto min-h-dvh w-full max-w-[390px] bg-[var(--nm-bg)] px-4 pb-28 pt-4 text-[var(--nm-text)]">
+    <ListingEditor
+      key={editingListingId}
+      listingId={editingListingId}
+      t={t}
+      onDirtyChange={onDirtyChange}
+      onBack={() => { setEditingListingId(null); onDirtyChange(false); }}
+      onSaved={() => { setEditingListingId(null); onDirtyChange(false); setRetryKey((value) => value + 1); }}
+    />
+  </div>;
+
+  const hasActiveFilters = category !== "All categories" || condition !== "Any condition" || price !== "Any price" || adminMode && adminStatus !== "AVAILABLE";
+
+  const refreshFeed = () => {
+    if (feedStatus === "loading") return;
+    setFeedError("");
+    setFeedStatus("loading");
+    setNextCursor(null);
+    setRetryKey((key) => key + 1);
+  };
 
   const clearFilters = () => {
     setCategory("All categories");
     setCondition("Any condition");
     setPrice("Any price");
+    setAdminStatus("AVAILABLE");
   };
 
   const openListing = (listing: PreviewListing) => {
@@ -140,7 +186,7 @@ export function ListingsPage({
     if (!nextCursor || feedStatus === "loading") return;
     setFeedStatus("loading");
     setFeedError("");
-    const params = buildFeedParams(activeTab, query, category, condition, price, sort, nextCursor);
+    const params = buildFeedParams(activeTab, query, category, condition, price, sort, nextCursor, adminMode ? adminStatus : undefined);
     try {
     const response = await apiRequest<ListingFeedResponse>(`${adminMode ? "/admin/listings" : "/listings"}?${params.toString()}`);
       setFeedListings((current) => [...current, ...response.items.map(toCardListing)]);
@@ -254,7 +300,17 @@ export function ListingsPage({
                 <button type="button" onClick={() => setShowFilters(false)} className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--nm-muted)] hover:bg-[var(--nm-hover)]" aria-label={t("closeFilters")}><Icon name="close" className="h-4 w-4" /></button>
               </div>
             </div>
-            <div className={`grid gap-2 ${activeTab === "ITEM" ? "grid-cols-3" : "grid-cols-1"}`}>
+            <div className={`grid gap-2 ${activeTab === "ITEM" && adminMode ? "grid-cols-2" : activeTab === "ITEM" ? "grid-cols-3" : "grid-cols-1"}`}>
+              {adminMode && <FilterDropdown
+                label={t("listingStatusFilter")}
+                value={adminStatus}
+                onChange={(value) => setAdminStatus(value as "AVAILABLE" | "SOLD" | "UNAVAILABLE")}
+                options={[
+                  { value: "AVAILABLE", label: t("available") },
+                  { value: "SOLD", label: t("sold") },
+                  { value: "UNAVAILABLE", label: t("unavailable") },
+                ]}
+              />}
               {activeTab === "ITEM" && (
                 <>
                   <FilterDropdown
@@ -288,7 +344,9 @@ export function ListingsPage({
                 options={[
                   { value: "Any price", label: t("anyPrice") },
                   { value: "Under 5,000", label: t("under5000") },
-                  { value: "5,000+", label: t("over5000") },
+                  { value: "5,000–19,999", label: t("5000To20000") },
+                  { value: "20,000–39,999", label: t("20000To40000") },
+                  { value: "40,000+", label: t("40000Plus") },
                 ]}
               />
             </div>
@@ -296,31 +354,55 @@ export function ListingsPage({
         )}
         <div className="mb-[10px] flex items-center justify-between">
           <p className="text-[12.5px] text-[var(--nm-secondary)]">{listings.length} {t(listings.length === 1 ? "listing" : "listingCountPlural")}</p>
-          <FilterDropdown
-            label={t("sortBy")}
-            value={sort}
-            onChange={(value) => setSort(value as "NEWEST" | "OLDEST")}
-            variant="sort"
-            options={[
-              { value: "NEWEST", label: t("newestFirst") },
-              { value: "OLDEST", label: t("oldestFirst") },
-            ]}
-          />
+          <div className="flex items-center gap-1">
+            {!previewMode && <RefreshButton onClick={refreshFeed} refreshing={feedStatus === "loading"} label="refreshListings" t={t} />}
+            <FilterDropdown
+              label={t("sortBy")}
+              value={sort}
+              onChange={(value) => setSort(value as "NEWEST" | "OLDEST")}
+              variant="sort"
+              options={[
+                { value: "NEWEST", label: t("newestFirst") },
+                { value: "OLDEST", label: t("oldestFirst") },
+              ]}
+            />
+          </div>
         </div>
-        {feedStatus === "loading" && !previewMode ? (
+        {feedStatus === "loading" && !previewMode && feedListings.length === 0 ? (
           <div className="grid gap-2" role="status" aria-label={t("loadingListings")}>
             <ListingCardSkeleton />
             <ListingCardSkeleton />
             <ListingCardSkeleton />
           </div>
-        ) : feedStatus === "error" && !previewMode ? (
+        ) : feedStatus === "error" && !previewMode && feedListings.length === 0 ? (
           <div className="flex flex-col items-center gap-3 py-8 text-center">
             <p role="alert" className="text-sm text-[var(--nm-muted)]">{feedError || t("feedLoadFailed")}</p>
-            <button type="button" onClick={() => setRetryKey((key) => key + 1)} className="rounded-lg bg-[var(--nm-action)] px-3 py-2 text-xs font-bold text-white">{t("retry")}</button>
           </div>
         ) : listings.length ? (
           <div className="grid gap-2">
-            {listings.map((listing) => <ListingCard key={listing.id} listing={listing} onDetails={openListing} t={t} adminMode={adminMode} />)}
+            {feedStatus === "error" && !previewMode && <p role="alert" className="text-sm text-[var(--nm-muted)]">{feedError || t("feedLoadFailed")}</p>}
+            {listings.map((listing) => <ListingCard
+              key={listing.id}
+              listing={listing}
+              onDetails={openListing}
+              t={t}
+              adminMode={adminMode}
+              owner={!adminMode && Boolean(currentUserId) && listing.sellerId === currentUserId}
+              onEdit={(ownedListing) => setEditingListingId(ownedListing.id)}
+              onStatusChange={(ownedListing) => {
+                void updateListingStatus(ownedListing.id, ownedListing.type === "ITEM" ? "SOLD" : "UNAVAILABLE").then(() => {
+                  setFeedListings((current) => current.filter((item) => item.id !== ownedListing.id));
+                  setOwnerActionMessage(t("statusUpdated"));
+                }).catch(() => setOwnerActionMessage(t("statusUpdateFailed")));
+              }}
+              onDelete={(ownedListing) => {
+                if (previewMode) setSelectedListing(ownedListing);
+                else {
+                  setConfirmDeleteOnOpen(true);
+                  setViewStack([{ kind: "listing", listingId: ownedListing.id }]);
+                }
+              }}
+            />)}
             {!previewMode && nextCursor && <button type="button" onClick={() => void loadMore()} className="mx-auto rounded-lg px-4 py-2 text-xs font-bold text-brand-500 disabled:opacity-60" disabled={feedStatus === "loading"}>{t("loadMore")}</button>}
           </div>
         ) : (
@@ -331,9 +413,24 @@ export function ListingsPage({
             <button type="button" onClick={onPost} className="mt-4 rounded-lg bg-[var(--nm-action)] px-4 py-2 text-xs font-bold text-white">{t("post")}</button>
           </div>
         )}
+        {ownerActionMessage && <p role={ownerActionMessage === t("statusUpdateFailed") ? "alert" : "status"} className="mt-3 text-center text-xs text-[var(--nm-secondary)]">{ownerActionMessage}</p>}
       </main>
 
-      {selectedListing && <ListingDetailsDialog listing={selectedListing} onClose={() => setSelectedListing(null)} t={t} />}
+      {selectedListing && <ListingDetailsDialog
+        key={`${selectedListing.id}-${confirmDeleteOnOpen}`}
+        listing={selectedListing}
+        onClose={() => { setSelectedListing(null); setConfirmDeleteOnOpen(false); }}
+        t={t}
+        owner={!adminMode && Boolean(currentUserId) && selectedListing.sellerId === currentUserId}
+        confirmDeleteOnOpen={confirmDeleteOnOpen}
+        onDelete={async () => {
+          await deleteListing(selectedListing.id);
+          invalidateImages([selectedListing.image]);
+          setFeedListings((current) => current.filter((item) => item.id !== selectedListing.id));
+          setSelectedListing(null);
+          setConfirmDeleteOnOpen(false);
+        }}
+      />}
       </div>
       {!previewMode && activeView && <ListingViews
         route={activeView}
@@ -343,8 +440,12 @@ export function ListingsPage({
         onLanguageChange={onLanguageChange}
         t={t}
         adminMode={adminMode}
-        onBack={popView}
-        onListingRemoved={() => { setViewStack([]); setRetryKey((key) => key + 1); }}
+        onBack={() => { setConfirmDeleteOnOpen(false); popView(); }}
+        currentUserId={currentUserId}
+        confirmDeleteOnOpen={confirmDeleteOnOpen}
+        onEditListing={(listingId) => { setViewStack([]); setEditingListingId(listingId); }}
+        onOwnerChanged={() => setRetryKey((key) => key + 1)}
+        onListingRemoved={() => { setViewStack([]); setConfirmDeleteOnOpen(false); setRetryKey((key) => key + 1); }}
         onSeller={(sellerId) => setViewStack((stack) => [...stack, { kind: "seller", sellerId }])}
         onListing={(listingId) => setViewStack((stack) => [...stack, { kind: "listing", listingId }])}
       />}

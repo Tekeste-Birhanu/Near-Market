@@ -60,7 +60,7 @@ export function DesignPreview({
 
   const reportPageDirty = useCallback((dirty: boolean) => setHasUnsavedChanges(dirty), []);
   const handlePageChange = useCallback((page: MainPage) => {
-    if ((activePage === "post" || activePage === "profile") && page !== activePage && hasUnsavedChanges && !window.confirm(t("discardListingChangesConfirm"))) return;
+    if ((activePage === "post" || activePage === "profile" || activePage === "listings") && page !== activePage && hasUnsavedChanges && !window.confirm(t("discardListingChangesConfirm"))) return;
     if (activePage !== page) setHasUnsavedChanges(false);
     setVisitedPages((prev) => new Set(prev).add(page));
     onPageChange(page);
@@ -75,7 +75,7 @@ export function DesignPreview({
     <div className="mx-auto min-h-dvh w-full max-w-[390px] bg-[var(--nm-bg)] text-[var(--nm-text)]">
       {visitedPages.has("listings") && (
         <div hidden={activePage !== "listings"}>
-          <ListingsPage theme={theme} onThemeChange={onThemeChange} language={language} onLanguageChange={onLanguageChange} t={t} previewMode={previewMode} onPost={() => handlePageChange("post")} newListingId={newListingId} onNewListingOpened={onNewListingOpened} adminMode={adminMode} />
+          <ListingsPage theme={theme} onThemeChange={onThemeChange} language={language} onLanguageChange={onLanguageChange} t={t} previewMode={previewMode} onPost={() => handlePageChange("post")} newListingId={newListingId} onNewListingOpened={onNewListingOpened} adminMode={adminMode} currentUserId={user?.id} onDirtyChange={reportPageDirty} />
         </div>
       )}
       {adminMode && visitedPages.has("dashboard") && (

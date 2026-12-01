@@ -22,6 +22,7 @@ export type AdminListingQuery = {
   condition?: "NEW" | "USED";
   minPrice?: string;
   maxPrice?: string;
+  status: "AVAILABLE" | "SOLD" | "UNAVAILABLE";
   limit: number;
   cursor?: ListingCursor;
 };
@@ -43,12 +44,14 @@ function minorUnits(value: string): bigint {
 }
 
 function parseQuery(raw: Record<string, unknown>): AdminListingQuery | undefined {
-  const allowed = new Set(["type", "sort", "q", "category", "condition", "minPrice", "maxPrice", "limit", "cursor"]);
+  const allowed = new Set(["type", "sort", "q", "category", "condition", "minPrice", "maxPrice", "status", "limit", "cursor"]);
   if (Object.keys(raw).some((key) => !allowed.has(key))) return undefined;
   if (raw.type !== "ITEM" && raw.type !== "HOUSE_RENTAL") return undefined;
   const type = raw.type;
   if (raw.sort !== undefined && raw.sort !== "NEWEST" && raw.sort !== "OLDEST") return undefined;
   const sort = (raw.sort ?? "NEWEST") as AdminListingQuery["sort"];
+  const status = raw.status ?? "AVAILABLE";
+  if (status !== "AVAILABLE" && status !== "SOLD" && status !== "UNAVAILABLE") return undefined;
   if (raw.q !== undefined && typeof raw.q !== "string") return undefined;
   const q = typeof raw.q === "string" ? raw.q.trim() : "";
   if (q.length > 100) return undefined;
@@ -72,6 +75,7 @@ function parseQuery(raw: Record<string, unknown>): AdminListingQuery | undefined
   return {
     type,
     sort,
+    status,
     ...(q ? { q } : {}),
     ...(typeof raw.category === "string" ? { category: raw.category as AdminListingQuery["category"] } : {}),
     ...(typeof raw.condition === "string" ? { condition: raw.condition as AdminListingQuery["condition"] } : {}),

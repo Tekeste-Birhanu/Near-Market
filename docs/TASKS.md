@@ -1,6 +1,11 @@
 # Implementation Tasks
 
-Complete a task when its checkboxes are met. Tasks are listed in dependency order. Tests and checks belong with the feature they verify.
+## How to use this plan
+
+- Milestones group meaningful phases, and tasks are listed in dependency order.
+- Task IDs are stable because other project documents refer to them.
+- Each checklist records implementation work and relevant verification; mark items complete only after they are verified where applicable.
+- Review relevant requirements and design documents before coding, and update source documentation when implementation changes documented behavior.
 
 ## M1 - Foundation and Telegram access
 
@@ -118,14 +123,14 @@ Build the shared Mini App experience: app shell and profile, browsing and contac
 
 **T17 - Build item listing form and publish flow**
 
-- [x] Add item title, description, category (Electronics, Clothing, Other), separate New/Used condition, ETB price or Contact for price, and one-to-three photo fields.
+- [x] Add item title, optional description, category, separate New/Used condition, ETB price or Contact for price, and one-to-three photo fields.
 - [x] Validate required fields and at least one image before submission, show field errors beside inputs and loading/success feedback, and open details after success.
 - [x] Keep seller-entered text in its original language without translated duplicate fields; use a scrollable form, photo thumbnails with remove controls, and place Publish at the end of the form; confirm before discarding unsaved changes.
 - [x] Preserve form values after submission failure or interruption where feasible; verify required fields, image limits, success, and retry with React Testing Library.
 
 **T18 - Build house rental form and publish flow**
 
-- [x] Add whole-house-only description, required seller-entered address, monthly ETB price or Contact for price, and one-to-three photo fields; do not ask for a rental title.
+- [x] Add whole-house-only optional description, required seller-entered address, monthly ETB price or Contact for price, and one-to-three photo fields; do not ask for a rental title.
 - [x] Validate required fields and at least one image before submission, show field errors beside inputs and loading/success feedback, and open details after success.
 - [x] Keep seller-entered text in its original language without translated duplicate fields; use a scrollable form, photo thumbnails with remove controls, and place Publish at the end of the form; confirm before discarding unsaved changes.
 - [x] Verify title-free rental submissions, address-derived display, required fields, image limits, success, and retry with client and API tests.
@@ -133,8 +138,10 @@ Build the shared Mini App experience: app shell and profile, browsing and contac
 **T19 - Implement My listings and listing lifecycle**
 
 - [x] Add owner-scoped My listings, edit, availability status, and delete endpoints and UI.
-- [x] Keep sold/unavailable listings visible to their owners, hide them from public feeds, enforce item Available/Sold and rental Available/Unavailable states, and never expire listings automatically.
+- [x] Keep sold/unavailable listings visible to their owners, show available owner listings in Listings, hide sold/unavailable listings from regular feeds, enforce item Available/Sold and rental Available/Unavailable states, and never expire listings automatically.
 - [x] Keep the existing photo set when no replacements are selected; when photos are changed, submit the complete replacement set with at least one and at most three images. Show photo thumbnails with remove controls; confirm deletion and remove listing images with the listing.
+- [x] Use the shared ListingCard component and style for owner listings in both Listings and Profile > My listings, with owner-only Edit, Mark sold/Unavailable/Available, and Delete actions; open the shared full details page from both feeds with matching owner controls.
+- [ ] Verify owner card actions on both pages, edit/save flow, availability changes, and delete confirmation with UI tests.
 - [x] Verify ownership, status, edit, and delete behavior with API and UI tests.
 
 ## M3 - Admin dashboard and moderation
@@ -164,7 +171,7 @@ Add admin-only access, marketplace metrics, listing review, removal, seller noti
 
 **T23 - Implement admin listing review, removal, and seller notice**
 
-- [x] Let admins browse/search the same Items and House rentals tabs within Listings as other users, with filters, and inspect retained listings and their images regardless of availability; deny these operations to non-admins.
+- [x] Let admins browse/search the same Items and House rentals tabs within Listings as other users, default to Available with an admin-only status filter for Sold/Unavailable, and inspect retained listing details and images regardless of availability; deny admin filtering and operations to non-admins.
 - [x] Confirm removal, delete the listing and images, then send the seller notice through the marketplace bot without a reason.
 - [x] Handle notification failures without restoring removed listings or logging private data.
 - [x] Verify API authorization, removal, and mocked Telegram notification behavior; do not log private data.
@@ -212,7 +219,7 @@ Verify complete journeys, review security and accessibility, and finalize releas
 
 - [ ] Add verified local setup, environment, test, migration, and run instructions to the README; keep the `docs/API.md` link.
 - [ ] Confirm `.env.example` matches configuration and contains no secrets.
-- [ ] Complete the release checklist; keep hosting deferred until a free-tier option is selected.
+- [ ] Complete the release checklist and keep deployment documentation aligned with the selected Vercel + Render setup.
 
 **T30 - Prepare single-origin production deployment**
 
@@ -222,10 +229,19 @@ Verify complete journeys, review security and accessibility, and finalize releas
 - [x] Document provider-neutral production environment and startup requirements.
 - [ ] Verify live deployment, database migrations, Telegram webhook delivery, and Mini App launch on the selected host.
 
+**T31 - Add consistent manual refresh controls**
+
+- [x] Reuse a labeled refresh control on Listings (including Admin Listings), Profile > My listings, seller profiles, and the Admin Dashboard.
+- [x] Preserve current listing tabs, search, filters, and sort; restart paginated results from the first page.
+- [x] Keep loaded content visible during refresh and show a recoverable error when a refresh fails.
+- [ ] Verify refresh behavior and loading/error states on each supported view.
+
 ## Release checklist
 
-- [ ] All Must requirements are implemented and verified.
-- [ ] Configured tests, lint, type-check, and production builds pass; any unrun checks are reported.
-- [ ] Authentication, authorization, validation, privacy, and error handling are reviewed.
-- [ ] README and `.env.example` match the implementation.
-- [ ] Hosting, migration, and rollback steps are addressed when a free-tier host is selected.
+- [ ] Requirements agreed for this release are implemented and verified.
+- [ ] Relevant automated tests pass.
+- [ ] Linting, type checks, and production build pass where configured; unrun checks are reported.
+- [ ] Authorization, validation, privacy, and error handling have been reviewed.
+- [ ] Relevant loading, empty, success, and error states are handled.
+- [ ] Documentation and environment examples are up to date; README and `.env.example` match the implementation and contain no secrets.
+- [ ] Deployment, data migration, and rollback steps are understood for the selected Vercel + Render setup.

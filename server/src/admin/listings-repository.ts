@@ -41,6 +41,7 @@ export function createPrismaAdminListingRepository(prisma: PrismaClient): AdminL
       return prisma.listing.findMany({
         where: {
           listingType: query.type,
+          availabilityStatus: query.status,
           ...(query.category ? { itemCategory: query.category } : {}),
           ...(query.condition ? { itemCondition: query.condition } : {}),
           ...((query.minPrice || query.maxPrice) ? { priceAmount: {

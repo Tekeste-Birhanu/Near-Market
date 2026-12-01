@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import type { Language, Translator } from "../i18n/translations";
-import { AppearanceControls, BackButton, Icon, PageTitle, SurfaceCard, type Theme } from "../components/SharedUI";
+import { AppearanceControls, BackButton, Icon, PageTitle, RefreshButton, SurfaceCard, type Theme } from "../components/SharedUI";
 import { apiImageRequest, apiRequest } from "../api/client";
-import { deleteListing,
-  fetchListingDetails,
+import { fetchListingDetails,
   fetchMyListings,
   toCardListing,
   updateListing,
@@ -11,8 +10,8 @@ import { deleteListing,
   type ListingDetails,
   type ListingSummary,
 } from "../api/listings";
-import { invalidateImages } from "../api/image-cache";
-import { ListingImage } from "../components/ListingComponents";
+import { ListingCard, ListingImage } from "../components/ListingComponents";
+import { ListingViews } from "./ListingViews";
 import type { SessionUser } from "../auth/session";
 
 type ProfilePageProps = {
@@ -27,7 +26,7 @@ type ProfilePageProps = {
 type ManagedListingType = "ITEM" | "HOUSE_RENTAL";
 type EditorPhoto = { url: string; file?: File };
 
-function ListingEditor({ listingId, t, onBack, onSaved, onDirtyChange }: {
+export function ListingEditor({ listingId, t, onBack, onSaved, onDirtyChange }: {
   listingId: string;
   t: Translator;
   onBack: () => void;
@@ -116,7 +115,6 @@ function ListingEditor({ listingId, t, onBack, onSaved, onDirtyChange }: {
     if (!listing) return;
     const nextErrors: Record<string, string> = {};
     if (listing.type === "ITEM" && !title.trim()) nextErrors.title = t("fieldRequired");
-    if (!description.trim()) nextErrors.description = t("fieldRequired");
     if (listing.type === "HOUSE_RENTAL" && !rentalAddress.trim()) nextErrors.rentalAddress = t("fieldRequired");
     if (!contactForPrice && (!priceAmount.trim() || !/^\d{1,10}(?:\.\d{1,2})?$/.test(priceAmount) || Number(priceAmount) < 0)) nextErrors.priceAmount = t("fieldRequired");
     if (photosChanged && photos.length === 0) setPhotoError(t("keepAtLeastOnePhoto"));
@@ -161,7 +159,7 @@ function ListingEditor({ listingId, t, onBack, onSaved, onDirtyChange }: {
       {loading ? <p role="status" className="py-5 text-sm text-[var(--nm-muted)]">{t("loadingDetails")}</p> : loadError || !listing ? <p role="alert" className="py-5 text-sm text-red-600">{t("detailsLoadFailed")}</p> : <>
         <form ref={formRef} onSubmit={(event) => void submit(event)} noValidate className="space-y-3 pb-[calc(160px+env(safe-area-inset-bottom))]">
           {listing.type === "ITEM" && <label className={labelClass}><span>{t("itemTitle")}</span><input value={title} maxLength={120} onChange={(event) => { setTitle(event.target.value); markDirty(); }} aria-invalid={Boolean(errors.title)} className={fieldClass} />{errors.title && <span className="text-xs font-normal text-red-500">{errors.title}</span>}</label>}
-          <label className={labelClass}><span>{t("itemDescription")}</span><textarea value={description} maxLength={5000} rows={4} onChange={(event) => { setDescription(event.target.value); markDirty(); }} aria-invalid={Boolean(errors.description)} className={`${fieldClass} h-auto min-h-24 resize-none py-2.5`} />{errors.description && <span className="text-xs font-normal text-red-500">{errors.description}</span>}</label>
+          <label className={labelClass}><span>{t("itemDescription")} ({t("optional")})</span><textarea value={description} maxLength={5000} rows={4} onChange={(event) => { setDescription(event.target.value); markDirty(); }} aria-invalid={Boolean(errors.description)} className={`${fieldClass} h-auto min-h-24 resize-none py-2.5`} />{errors.description && <span className="text-xs font-normal text-red-500">{errors.description}</span>}</label>
           {listing.type === "ITEM" ? <>
             <label className={labelClass}><span>{t("category")}</span><select value={category} onChange={(event) => { setCategory(event.target.value as typeof category); markDirty(); }} className={fieldClass}><option value="ELECTRONICS">{t("electronics")}</option><option value="CLOTHING">{t("clothing")}</option><option value="FURNITURE">{t("furniture")}</option><option value="OTHER">{t("other")}</option></select></label>
             <label className={labelClass}><span>{t("condition")}</span><select value={condition} onChange={(event) => { setCondition(event.target.value as typeof condition); markDirty(); }} className={fieldClass}><option value="NEW">{t("new")}</option><option value="USED">{t("used")}</option></select></label>
@@ -186,7 +184,7 @@ function ListingEditor({ listingId, t, onBack, onSaved, onDirtyChange }: {
   );
 }
 
-function MyListingsPanel({ userId, t, onDirtyChange }: { userId: string; t: Translator; onDirtyChange: (dirty: boolean) => void }) {
+function MyListingsPanel({ userId, theme, onThemeChange, language, onLanguageChange, t, onDirtyChange }: { userId: string; theme: Theme; onThemeChange: (theme: Theme) => void; language: Language; onLanguageChange: (language: Language) => void; t: Translator; onDirtyChange: (dirty: boolean) => void }) {
   const [type, setType] = useState<ManagedListingType>("ITEM");
   const [listings, setListings] = useState<ListingSummary[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
@@ -197,6 +195,8 @@ function MyListingsPanel({ userId, t, onDirtyChange }: { userId: string; t: Tran
   const [retry, setRetry] = useState(0);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [workingId, setWorkingId] = useState<string | null>(null);
+  const [detailStack, setDetailStack] = useState<Array<{ kind: "listing"; listingId: string } | { kind: "seller"; sellerId: string }>>([]);
+  const [confirmDeleteOnOpen, setConfirmDeleteOnOpen] = useState(false);
   const swipeStart = useRef<{ x: number; y: number; blocked: boolean } | null>(null);
 
   useEffect(() => {
@@ -228,6 +228,19 @@ function MyListingsPanel({ userId, t, onDirtyChange }: { userId: string; t: Tran
     } finally { setLoadingMore(false); }
   }
 
+  function switchType(listingType: ManagedListingType) {
+    if (type === listingType) return;
+    setListings([]);
+    setCursor(null);
+    setError("");
+    setType(listingType);
+  }
+
+  function popDetailView() {
+    setDetailStack((stack) => stack.slice(0, -1));
+    setConfirmDeleteOnOpen(false);
+  }
+
   async function changeStatus(listing: ListingSummary) {
     const nextStatus = listing.status === "AVAILABLE" ? listing.type === "ITEM" ? "SOLD" : "UNAVAILABLE" : "AVAILABLE";
     setWorkingId(listing.id);
@@ -238,20 +251,6 @@ function MyListingsPanel({ userId, t, onDirtyChange }: { userId: string; t: Tran
       setListings((current) => current.map((entry) => entry.id === listing.id ? { ...entry, status: updated.status } : entry));
       setNotice(t("statusUpdated"));
     } catch { setError(t("statusUpdateFailed")); }
-    finally { setWorkingId(null); }
-  }
-
-  async function removeListing(listing: ListingSummary) {
-    if (!window.confirm(t("confirmDeleteListing"))) return;
-    setWorkingId(listing.id);
-    setError("");
-    setNotice("");
-    try {
-      await deleteListing(listing.id);
-      invalidateImages(listing.images.map((img) => img.url.replace(/^\/api\/v1/, "")));
-      setListings((current) => current.filter((entry) => entry.id !== listing.id));
-      setNotice(t("listingDeleted"));
-    } catch { setError(t("listingDeleteFailed")); }
     finally { setWorkingId(null); }
   }
 
@@ -269,7 +268,8 @@ function MyListingsPanel({ userId, t, onDirtyChange }: { userId: string; t: Tran
     }}
   />;
 
-  return <section
+  return <>
+  <section
     className="-mx-4 mt-4 flex-1 touch-pan-y px-4"
     aria-labelledby="my-listings-heading"
     onTouchStart={(event) => {
@@ -290,43 +290,55 @@ function MyListingsPanel({ userId, t, onDirtyChange }: { userId: string; t: Tran
       const deltaX = touch.clientX - start.x;
       const deltaY = touch.clientY - start.y;
       if (Math.abs(deltaX) < 60 || Math.abs(deltaX) < Math.abs(deltaY) * 1.25) return;
-      setType(deltaX < 0 ? "HOUSE_RENTAL" : "ITEM");
+      switchType(deltaX < 0 ? "HOUSE_RENTAL" : "ITEM");
     }}
     onTouchCancel={() => { swipeStart.current = null; }}
   >
-    <h2 id="my-listings-heading" className="mb-3 text-base font-semibold">{t("myListings")}</h2>
+    <div className="mb-3 flex items-center justify-between gap-2">
+      <h2 id="my-listings-heading" className="text-base font-semibold">{t("myListings")}</h2>
+      <RefreshButton onClick={() => setRetry((value) => value + 1)} refreshing={loading} label="refreshMyListings" t={t} />
+    </div>
     <nav role="tablist" aria-label={t("myListings")} className="mb-4 flex border-b border-[var(--nm-divider)]">
-      {(["ITEM", "HOUSE_RENTAL"] as const).map((listingType) => <button key={listingType} type="button" role="tab" aria-selected={type === listingType} onClick={() => setType(listingType)} className={`relative h-10 flex-1 text-sm font-semibold ${type === listingType ? "text-brand-500" : "text-[var(--nm-muted)]"}`}>
-        {t(listingType === "ITEM" ? "itemsTab" : "rentalsTab")}{type === listingType && <span aria-hidden="true" className="absolute inset-x-5 bottom-0 h-0.5 bg-brand-500" />}
+      {(["ITEM", "HOUSE_RENTAL"] as const).map((listingType) => <button key={listingType} type="button" role="tab" aria-selected={type === listingType} onClick={() => switchType(listingType)} className={`relative h-10 flex-1 text-sm font-semibold ${type === listingType ? "text-brand-500" : "text-[var(--nm-muted)]"}`}>
+      {t(listingType === "ITEM" ? "itemsTab" : "rentalsTab")}{type === listingType && <span aria-hidden="true" className="absolute inset-x-5 bottom-0 h-0.5 bg-brand-500" />}
       </button>)}
     </nav>
     {notice && <p role="status" className="mb-3 text-sm text-green-700">{notice}</p>}
-    {error && <div className="mb-3 flex items-center justify-between gap-3"><p role="alert" className="text-sm text-red-600">{error}</p><button type="button" onClick={() => setRetry((value) => value + 1)} className="text-xs font-semibold text-brand-500">{t("retry")}</button></div>}
-    {loading ? <p role="status" className="py-8 text-center text-sm text-[var(--nm-muted)]">{t("loadingListings")}</p> : listings.length === 0 ? <p className="rounded-xl bg-[var(--nm-surface)] px-4 py-6 text-center text-sm text-[var(--nm-secondary)]">{t("noMyListings")}</p> : <div className="space-y-3">
+    {error && <p role="alert" className="mb-3 text-sm text-red-600">{error}</p>}
+    {loading && listings.length === 0 ? <p role="status" className="py-8 text-center text-sm text-[var(--nm-muted)]">{t("loadingListings")}</p> : listings.length === 0 ? <p className="rounded-xl bg-[var(--nm-surface)] px-4 py-6 text-center text-sm text-[var(--nm-secondary)]">{t("noMyListings")}</p> : <div className="grid gap-2">
       {listings.map((listing) => {
         const card = toCardListing(listing);
-        const statusLabel = listing.status === "AVAILABLE" ? t("available") : t(listing.status === "SOLD" ? "sold" : "unavailable");
-        const imagePath = listing.images[0]?.url.replace(/^\/api\/v1/, "") ?? "";
-        return <SurfaceCard as="article" key={listing.id} className="p-3">
-          <div className="flex gap-3">
-            <ListingImage url={imagePath} alt={listing.title} className="h-24 w-24 shrink-0 rounded-xl object-cover" t={t} />
-            <div className="min-w-0 flex-1">
-              <h3 className="line-clamp-2 text-sm font-bold text-[var(--nm-text)]">{listing.type === "ITEM" ? listing.title : t("houseRental")}</h3>
-              <p className="mt-1 text-sm font-bold">{card.price === null ? t("contactForPrice") : `ETB ${card.price.toLocaleString("en-ET")}`}{listing.type === "HOUSE_RENTAL" && <span className="ml-1 text-xs font-medium text-[var(--nm-muted)]">{t("month")}</span>}</p>
-              <p className="mt-1 text-xs text-[var(--nm-secondary)]">{t("listingStatus")}: {statusLabel}</p>
-            </div>
-          </div>
-          {listing.type === "HOUSE_RENTAL" && listing.rentalAddress && <p className="mt-2 line-clamp-2 text-xs text-[var(--nm-secondary)]">{listing.rentalAddress}</p>}
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" onClick={() => setEditingId(listing.id)} disabled={workingId === listing.id} className="h-9 rounded-lg border border-[var(--nm-border)] px-3 text-xs font-semibold text-[var(--nm-text)]">{t("editListing")}</button>
-            <button type="button" onClick={() => void changeStatus(listing)} disabled={workingId === listing.id} className="h-9 rounded-lg bg-[var(--nm-accent-soft)] px-3 text-xs font-semibold text-[var(--nm-accent-text)]">{listing.status === "AVAILABLE" ? t(listing.type === "ITEM" ? "markSold" : "markUnavailable") : t("markAvailable")}</button>
-            <button type="button" onClick={() => void removeListing(listing)} disabled={workingId === listing.id} className="h-9 rounded-lg border border-[var(--nm-border)] px-3 text-xs font-semibold text-red-600">{t("deleteListing")}</button>
-          </div>
-        </SurfaceCard>;
+        return <ListingCard
+          key={listing.id}
+          listing={card}
+          t={t}
+          owner
+          onDetails={() => { setDetailStack([{ kind: "listing", listingId: listing.id }]); setConfirmDeleteOnOpen(false); }}
+          onEdit={() => setEditingId(listing.id)}
+          onStatusChange={() => void changeStatus(listing)}
+          onDelete={() => { setDetailStack([{ kind: "listing", listingId: listing.id }]); setConfirmDeleteOnOpen(true); }}
+        />;
       })}
       {cursor && <button type="button" onClick={() => void loadMore()} disabled={loadingMore} className="h-10 w-full rounded-xl border border-[var(--nm-border)] text-sm font-semibold text-brand-500 disabled:opacity-60">{loadingMore ? t("loadingListings") : t("loadMoreMyListings")}</button>}
     </div>}
-  </section>;
+  </section>
+  {detailStack.length > 0 && <ListingViews
+    route={detailStack[detailStack.length - 1]}
+    theme={theme}
+    onThemeChange={onThemeChange}
+    language={language}
+    onLanguageChange={onLanguageChange}
+    t={t}
+    onBack={popDetailView}
+    onSeller={(sellerId) => setDetailStack((stack) => [...stack, { kind: "seller", sellerId }])}
+    onListing={(listingId) => setDetailStack((stack) => [...stack, { kind: "listing", listingId }])}
+    currentUserId={userId}
+    confirmDeleteOnOpen={confirmDeleteOnOpen}
+    onEditListing={(listingId) => { setDetailStack([]); setEditingId(listingId); }}
+    onOwnerChanged={() => setRetry((value) => value + 1)}
+    onListingRemoved={() => { setDetailStack([]); setRetry((value) => value + 1); setNotice(t("listingDeleted")); }}
+  />}
+  </>;
 }
 
 export function ProfilePage({ theme, onThemeChange, language, onLanguageChange, t, user, onUserChange, onDirtyChange }: ProfilePageProps & {
@@ -490,7 +502,7 @@ export function ProfilePage({ theme, onThemeChange, language, onLanguageChange, 
           <p className="text-sm text-[var(--nm-secondary)]">{t("openTelegramToEdit")}</p>
         </section>
       ) : (
-        <MyListingsPanel userId={user.id} t={t} onDirtyChange={reportManagedDirty} />
+        <MyListingsPanel userId={user.id} theme={theme} onThemeChange={onThemeChange} language={language} onLanguageChange={onLanguageChange} t={t} onDirtyChange={reportManagedDirty} />
       )}
     </main>
   );

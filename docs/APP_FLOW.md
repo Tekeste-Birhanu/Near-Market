@@ -26,7 +26,7 @@ The marketplace Mini App opens on Listings with Items selected. The Admin Mini A
 
 ## 3. Main journeys
 
-### J-01 - Browse listings
+### J-01 — Browse listings
 
 - **Actor / role:** Buyer
 - **Entry point:** Marketplace bot opens the Mini App.
@@ -34,13 +34,13 @@ The marketplace Mini App opens on Listings with Items selected. The Admin Mini A
 - **Steps:**
   1. The Mini App opens on Listings with Items selected.
   2. The buyer can switch between Items and House rentals using the tabs or by swiping horizontally across listing content, then browse or search the selected type and choose newest-first or oldest-first ordering.
-  3. The buyer opens listing details and can view the seller profile or contact the seller.
+  3. The buyer opens listing details and can view the seller profile or contact the seller. Available listings owned by the current user remain in the feed, but show owner actions instead of Contact.
 - **Back navigation:** Returning from listing details restores the same page and browsing position.
 - **Unavailable listing:** If a sold or unavailable listing is opened from an old link, show an unavailable message.
 - **Success outcome:** The buyer finds a listing and can contact its seller.
 - **Related requirements:** F-01, F-02, F-07, F-08
 
-### J-02 - Post a listing
+### J-02 — Post a listing
 
 - **Actor / role:** Seller
 - **Entry point:** The seller taps **Post** in the main navigation.
@@ -50,40 +50,41 @@ The marketplace Mini App opens on Listings with Items selected. The Admin Mini A
   2. Before the first form, show the prohibited-listings notice once per authenticated user on that device; no separate acknowledgment checkbox is required.
   3. Show two vertically stacked choices: Sell an item (Electronics, Clothing, Furniture, or Other; new or used) and Rent out a house (whole houses only). The rental choice notes monthly rent and the seller-entered address.
   4. Open the matching form.
-  5. For an item, collect its title, category, and New/Used condition. For a whole-house rental, collect the seller-entered address and monthly rent in ETB without asking for a title. Both forms collect a description, a price or Contact for price choice, and one to three photos. Any phone number is managed separately in Profile > Settings and applies to all of the seller's listings.
+  5. For an item, collect its title, category, and New/Used condition. For a whole-house rental, collect the seller-entered address and monthly rent in ETB without asking for a title. Both forms allow an optional description and collect a price or Contact for price choice and one to three photos. Any phone number is managed separately in Profile > Settings and applies to all of the seller's listings.
   6. The listing appears immediately after successful submission.
 - **Success outcome:** The listing is published in the matching Items or House rentals tab, then its details open.
 - **Failure and recovery:** If submission fails, keep text fields and selected photos available for retry. Save text fields for recovery if the page reloads in the same tab; the seller must select photo files again after a reload.
 - **Related requirements:** F-03, F-05, F-11
 
-### J-03 - Manage own listings
+### J-03 — Manage own listings
 
 - **Actor / role:** Seller
-- **Entry point:** The seller opens **Profile**, where My listings appears below the profile summary card.
+- **Entry points:** The seller opens **Profile** to manage their listings, or opens one of their own available listings from **Listings**.
 - **Preconditions / access:** The seller is authenticated and can manage only listings they own.
 - **Steps:**
   1. Show the seller's own listings, including sold and unavailable listings. Switch between Items and Rentals using the tabs or a horizontal swipe starting on the tab row or listings content; vertical scrolling remains available.
   2. Profile shows a profile summary card and My listings with Items and Rentals tabs. The gear on the profile card opens a separate Settings view; there the seller can edit their display name, see their Telegram username read-only, and add or clear an optional phone number. The gear returns to My listings. The language and theme toggles remain at the top right.
-  3. The seller can edit a listing, change its availability to Sold or Unavailable as appropriate, or choose to delete it.
-  4. Always ask the seller to confirm before permanently deleting a listing. Cancel returns to My listings without deleting it.
+  3. From a listing card in Listings, the owner can open the three-dot menu and choose Edit, Mark sold (or Mark unavailable for rentals), or Delete. Edit opens the shared listing editor. Marking sold/unavailable hides the listing from Listings.
+  4. Profile > My listings shows only the signed-in seller's listings using the same compact card component and style as Listings. View details opens the same full details page used from Listings; owners can Edit, change availability, or Delete there. Each owner card's three-dot menu offers Edit, change availability, and Delete. Clicking outside the menu closes it.
+  5. Delete opens listing details and requires confirmation before permanently removing the listing and photos. Cancel leaves the listing unchanged.
 - **Unsaved changes:** If the seller leaves a form with unsaved changes, ask for confirmation before discarding them.
 - **Success outcome:** The listing reflects the seller's changes; sold or unavailable listings are hidden from the public feed by default.
 - **Related requirements:** F-06, F-08
 
-### J-04 - Remove a listing as an admin
+### J-04 — Remove a listing as an admin
 
 - **Actor / role:** Admin
 - **Entry point:** Admin opens the separate admin bot, which launches the Admin Mini App.
 - **Preconditions / access:** The user is authorized as an admin.
 - **Steps:**
   1. The Admin Mini App opens on the Dashboard tab, showing all registered users (buyers and sellers), total retained listings, item listings, house rentals, and retained item listing counts for Electronics, Clothing, Furniture, and Other in descending count order.
-  2. The admin navigates to Items or House rentals and browses or searches listings, as other users do.
+  2. The admin navigates to Items or House rentals and browses or searches listings. Available listings show by default; an admin-only status filter can show Sold or Unavailable listings.
   3. The admin opens the listing details, chooses to remove it there, and confirms the action.
   4. The listing is removed and its seller is notified on Telegram without a reason being included.
 - **Success outcome:** The listing is no longer available to buyers.
 - **Related requirements:** F-09
 
-### J-05 - Block or unblock a user
+### J-05 — Block or unblock a user
 
 - **Actor / role:** Admin
 - **Entry point:** Admin opens the Admin Mini App and navigates to the Users tab.
@@ -103,7 +104,7 @@ The marketplace Mini App opens on Listings with Items selected. The Admin Mini A
 | ----------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ---------------- |
 | Listings          | Browse items and whole-house rentals, with Items selected by default.                          | Any Mini App user.                                       | J-01             |
 | Post              | Choose whether to post an item or house rental.                                                | Any Mini App user; posting requires a Telegram username. | J-02             |
-| Listing details   | Show listing information and contact options.                                                  | Any Mini App user.                                       | J-01             |
+| Listing details   | Show listing information and contact options; owners can delete their listing with confirmation. | Any Mini App user.                                       | J-01, J-03       |
 | Seller profile    | Show seller's display name and available listings.                                             | Any Mini App user.                                       | J-01             |
 | Profile           | Show the profile summary and My listings with Items and Rentals tabs; the gear opens Settings. | Authenticated user.                                      | J-03             |
 | Settings          | Separate view opened by the profile card gear; edit display name, read Telegram username, and manage optional profile phone number. | Authenticated user. | J-03             |
@@ -125,6 +126,8 @@ The marketplace Mini App opens on Listings with Items selected. The Admin Mini A
 - **Blocked user — seller profile:** Visiting a blocked user's seller profile from an old link returns a not-found state to other users.
 - **Unsaved changes:** Confirm before discarding changes when leaving a listing form.
 - **Offline / interrupted:** Preserve entered listing details where feasible so the seller can retry.
+- **Manual refresh:** Listings, Profile > My listings, seller profiles, and the Admin Dashboard provide a shared Refresh control. It reloads the current view, preserves the selected tab and listing query settings, and returns paginated results to the first page. Existing content remains visible while reloading and after a refresh error.
+- **Admin listing visibility:** Regular Listings and Admin Listings default to Available listings only. Only admins can select Sold or Unavailable in the Admin Listings status filter.
 
 ## 6. Flow rules
 
@@ -138,3 +141,7 @@ The marketplace Mini App opens on Listings with Items selected. The Admin Mini A
 - Sellers can manage only their own listings. Admin-only screens and actions require admin access.
 - Sold and unavailable listings are hidden from public feeds by default but remain in My listings.
 - Buyer reporting is not part of the MVP.
+
+## 7. Open questions
+
+None currently identified.
