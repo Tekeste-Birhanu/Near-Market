@@ -58,7 +58,7 @@ describe("Item listing form", () => {
     await openItemForm(action);
     await action.click(screen.getByRole("button", { name: "Publish item" }));
 
-    expect(screen.getAllByText("This field is required.")).toHaveLength(5);
+    expect(screen.getAllByText("This field is required.")).toHaveLength(4);
     expect(screen.getByText("Add at least one photo.")).toBeInTheDocument();
   });
 
@@ -87,7 +87,7 @@ describe("Item listing form", () => {
     await openItemForm(action);
 
     await action.type(screen.getByRole("textbox", { name: "Item name" }), "Desk lamp");
-    await action.type(screen.getByRole("textbox", { name: "Description" }), "Good condition");
+    await action.type(screen.getByRole("textbox", { name: /Description/ }), "Good condition");
     await chooseCategory(action);
     await action.click(screen.getByRole("radio", { name: "Used" }));
     await action.type(screen.getByRole("spinbutton", { name: "Price in ETB" }), "250");
@@ -120,7 +120,7 @@ describe("Item listing form", () => {
     renderPost();
     await openItemForm(action);
     await action.type(screen.getByRole("textbox", { name: "Item name" }), "Chair");
-    await action.type(screen.getByRole("textbox", { name: "Description" }), "Chair");
+    await action.type(screen.getByRole("textbox", { name: /Description/ }), "Chair");
     await chooseCategory(action);
     await action.click(screen.getByRole("radio", { name: "New" }));
     await action.click(screen.getByRole("radio", { name: "Contact for price" }));
@@ -157,7 +157,7 @@ describe("Item listing form", () => {
     renderPost(onPublished);
     await openItemForm(action);
     await action.type(screen.getByRole("textbox", { name: "Item name" }), "Lamp");
-    await action.type(screen.getByRole("textbox", { name: "Description" }), "Works");
+    await action.type(screen.getByRole("textbox", { name: /Description/ }), "Works");
     await chooseCategory(action);
     await action.click(screen.getByRole("radio", { name: "Used" }));
     await action.type(screen.getByRole("spinbutton", { name: "Price in ETB" }), "100");
@@ -166,7 +166,7 @@ describe("Item listing form", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not publish your item");
     expect(screen.getByRole("textbox", { name: "Item name" })).toHaveValue("Lamp");
-    expect(screen.getByRole("textbox", { name: "Description" })).toHaveValue("Works");
+    expect(screen.getByRole("textbox", { name: /Description/ })).toHaveValue("Works");
     expect(screen.getByAltText("lamp.jpg")).toBeInTheDocument();
     expect(JSON.parse(window.sessionStorage.getItem("near-market.item-draft.item-seller") ?? "{}")).toMatchObject({ title: "Lamp", description: "Works" });
 

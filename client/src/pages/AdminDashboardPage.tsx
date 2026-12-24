@@ -59,13 +59,13 @@ export function AdminDashboardPage({
     : null;
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[390px] flex-col bg-[var(--nm-page)] px-4 pb-28">
-      <header className="-mx-4 flex min-h-[64px] items-center justify-between gap-3 bg-[var(--nm-header)] px-5 pb-1 pt-[max(6px,env(safe-area-inset-top))]">
+    <main className="mx-auto flex min-h-dvh w-full max-w-[390px] flex-col bg-(--nm-page) px-4 pb-28">
+      <header className="-mx-4 flex min-h-[64px] items-center justify-between gap-3 bg-(--nm-header) px-5 pb-1 pt-[max(6px,env(safe-area-inset-top))]">
         <div className="flex min-w-0 items-center gap-2.5">
           <BrandMark size="sm" />
           <div className="min-w-0">
-            <p className="truncate text-sm font-bold text-[var(--nm-text)]">Near Market</p>
-            <h1 className="text-xs text-[var(--nm-secondary)]">{t("dashboard")}</h1>
+            <p className="truncate text-sm font-bold text-(--nm-text)">Near Market</p>
+            <h1 className="text-xs text-(--nm-secondary)">{t("dashboard")}</h1>
           </div>
         </div>
         <AppearanceControls theme={theme} onThemeChange={onThemeChange} language={language} onLanguageChange={onLanguageChange} t={t} />
@@ -74,14 +74,14 @@ export function AdminDashboardPage({
       <section aria-label={t("dashboard")} aria-busy={status === "loading"}>
         {status === "error" && !metrics ? (
           <div className="mt-5 rounded-2xl border border-red-500/30 bg-red-500/5 p-4" role="alert">
-            <p className="text-sm text-[var(--nm-text)]">{t("dashboardLoadFailed")}</p>
+            <p className="text-sm text-(--nm-text)">{t("dashboardLoadFailed")}</p>
             <RefreshButton onClick={() => setRetry((value) => value + 1)} refreshing={false} label="refreshDashboard" t={t} />
           </div>
         ) : (
           <>
             {/* Last-updated timestamp + manual refresh */}
             <div className="mb-1 mt-4 flex items-center justify-between gap-2">
-              <p className="text-xs text-[var(--nm-muted)]">
+              <p className="text-xs text-(--nm-muted)">
                 {status === "ready" && timeLabel ? `${t("asOf")} ${timeLabel}` : "\u00a0"}
               </p>
               <RefreshButton onClick={() => setRetry((n) => n + 1)} refreshing={status === "loading"} label="refreshDashboard" t={t} />
@@ -97,34 +97,34 @@ export function AdminDashboardPage({
               <SurfaceCard className="col-span-2 p-3.5">
                 {status === "loading" && !metrics ? (
                   <div className="animate-shimmer" role="status" aria-label={t("loadingListings")}>
-                    <div className="h-4 w-2/3 rounded bg-[var(--nm-hover)]" />
+                    <div className="h-4 w-2/3 rounded bg-(--nm-hover)" />
                     <div className="mt-4 space-y-3">
-                      <div className="h-4 rounded bg-[var(--nm-hover)]" />
-                      <div className="h-4 rounded bg-[var(--nm-hover)]" />
-                      <div className="h-4 rounded bg-[var(--nm-hover)]" />
+                      <div className="h-4 rounded bg-(--nm-hover)" />
+                      <div className="h-4 rounded bg-(--nm-hover)" />
+                      <div className="h-4 rounded bg-(--nm-hover)" />
                     </div>
                   </div>
                 ) : (
                   <>
                     <div className="flex items-center gap-3">
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-500/15 text-brand-500"><Icon name="cube" className="h-5 w-5" /></span>
-                      <h3 className="text-xs font-bold text-[var(--nm-text)]">{t("itemListingsByCategory")}</h3>
+                      <h3 className="text-xs font-bold text-(--nm-text)">{t("itemListingsByCategory")}</h3>
                     </div>
-                    {categoryTotal === 0 ? <p className="mt-4 text-sm text-[var(--nm-secondary)]">{t("noItemListings")}</p> : (
-                      <ol id="dashboard-category-list" className="mt-3 divide-y divide-[var(--nm-divider)]" aria-label={t("itemListingsByCategory")}>
+                    {categoryTotal === 0 ? <p className="mt-4 text-sm text-(--nm-secondary)">{t("noItemListings")}</p> : (
+                      <ol id="dashboard-category-list" className="mt-3 divide-y divide-(--nm-divider)" aria-label={t("itemListingsByCategory")}>
                         {visibleCategories.map((item) => {
                           const pct = categoryTotal > 0 ? Math.round((item.count / categoryTotal) * 100) : 0;
                           return (
                             <li key={item.category} className="space-y-1.5 py-2 first:pt-0 last:pb-0">
                               <div className="flex items-center justify-between gap-3">
-                                <span className="text-sm text-[var(--nm-text)]">{t(item.category === "ELECTRONICS" ? "electronics" : item.category === "CLOTHING" ? "clothing" : item.category === "FURNITURE" ? "furniture" : "other")}</span>
-                                <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--nm-text)]">
+                                <span className="text-sm text-(--nm-text)">{t(item.category === "ELECTRONICS" ? "electronics" : item.category === "CLOTHING" ? "clothing" : item.category === "FURNITURE" ? "furniture" : "other")}</span>
+                                <span className="shrink-0 text-sm font-semibold tabular-nums text-(--nm-text)">
                                   {item.count.toLocaleString(language === "am" ? "am-ET" : "en-US")}
-                                  <span className="ml-1.5 text-xs font-normal text-[var(--nm-muted)]">{pct}%</span>
+                                  <span className="ml-1.5 text-xs font-normal text-(--nm-muted)">{pct}%</span>
                                 </span>
                               </div>
                               {/* Percentage bar */}
-                              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--nm-hover)]" aria-hidden="true">
+                              <div className="h-1.5 w-full overflow-hidden rounded-full bg-(--nm-hover)" aria-hidden="true">
                                 <div className="h-full rounded-full bg-brand-500 transition-[width] duration-500" style={{ width: `${pct}%` }} />
                               </div>
                             </li>
@@ -133,7 +133,7 @@ export function AdminDashboardPage({
                       </ol>
                     )}
                     {canExpandCategories && categoryTotal > 0 && (
-                      <button type="button" aria-expanded={showAllCategories} aria-controls="dashboard-category-list" onClick={() => setShowAllCategories((expanded) => !expanded)} className="mt-3 min-h-9 rounded-lg px-2 text-xs font-semibold text-brand-500 hover:bg-[var(--nm-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">
+                      <button type="button" aria-expanded={showAllCategories} aria-controls="dashboard-category-list" onClick={() => setShowAllCategories((expanded) => !expanded)} className="mt-3 min-h-9 rounded-lg px-2 text-xs font-semibold text-brand-500 hover:bg-(--nm-hover) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">
                         {t(showAllCategories ? "showFewerCategories" : "showAllCategories")}
                       </button>
                     )}
@@ -154,10 +154,10 @@ function MetricCard({ icon, label, value }: { icon: "users" | "list" | "cube" | 
       <div className="flex items-center gap-3">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-500/15 text-brand-500"><Icon name={icon} className="h-[18px] w-[18px]" /></span>
         {value === null
-          ? <span aria-hidden="true" className="h-6 w-20 animate-shimmer rounded bg-[var(--nm-hover)]" />
-          : <p className="min-w-0 truncate text-xl font-bold leading-none text-[var(--nm-text)]">{value.toLocaleString()}</p>}
+          ? <span aria-hidden="true" className="h-6 w-20 animate-shimmer rounded bg-(--nm-hover)" />
+          : <p className="min-w-0 truncate text-xl font-bold leading-none text-(--nm-text)">{value.toLocaleString()}</p>}
       </div>
-      <h3 className="mt-3 text-xs font-medium text-[var(--nm-secondary)]">{label}</h3>
+      <h3 className="mt-3 text-xs font-medium text-(--nm-secondary)">{label}</h3>
     </SurfaceCard>
   );
 }

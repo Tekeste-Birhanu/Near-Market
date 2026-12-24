@@ -18,7 +18,7 @@ export function SurfaceCard<T extends ElementType = "section">({
   ...props
 }: SurfaceCardProps<T>) {
   const Component = as ?? "section";
-  return <Component className={`rounded-2xl border border-[var(--nm-card-border)] bg-[var(--nm-surface)] ${className}`} {...props} />;
+  return <Component className={`rounded-2xl border border-(--nm-card-border) bg-(--nm-surface) ${className}`} {...props} />;
 }
 
 /**
@@ -32,7 +32,7 @@ export function BrandMark({ size = "lg" }: { size?: "lg" | "sm" }) {
       src="/near-market-icon.svg"
       alt=""
       aria-hidden="true"
-      className={`block shrink-0 rounded-xl shadow-[0_8px_24px_rgba(7,91,81,0.18)] ${dim}`}
+      className={`block shrink-0 rounded-xl border border-(--nm-border) ${dim}`}
     />
   );
 }
@@ -57,7 +57,7 @@ export const BackButton = forwardRef<HTMLButtonElement, BackButtonProps>(functio
       onClick={onClick}
       aria-label={label}
       title={label}
-      className={`inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-lg text-sm font-semibold text-[var(--nm-secondary)] hover:bg-[var(--nm-hover)] hover:text-brand-500 focus-visible:text-brand-500 focus-visible:outline-2 focus-visible:outline-brand-500 ${className}`}
+      className={`inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-lg text-sm font-semibold text-(--nm-secondary) hover:bg-(--nm-hover) hover:text-brand-500 focus-visible:text-brand-500 focus-visible:outline-2 focus-visible:outline-brand-500 ${className}`}
     >
       <Icon name="chevron" className="h-5 w-5 rotate-180" />
       {children}
@@ -108,7 +108,7 @@ export function RefreshButton({ onClick, refreshing, label, t }: {
       disabled={refreshing}
       aria-label={t(label)}
       aria-busy={refreshing || undefined}
-      className="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-brand-500 hover:bg-[var(--nm-hover)] disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+      className="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-brand-500 hover:bg-(--nm-hover) disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
     >
       <Icon name="refresh" className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
       {t(refreshing ? "refreshing" : "refresh")}
@@ -122,7 +122,7 @@ export function PageTitle({ icon, title }: { icon: IconName; title: string }) {
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-500/15 text-brand-500">
         <Icon name={icon} className="h-5 w-5" />
       </span>
-      <h1 className="truncate text-base font-bold text-[var(--nm-text)]">{title}</h1>
+      <h1 className="truncate text-base font-bold text-(--nm-text)">{title}</h1>
     </div>
   );
 }
@@ -150,7 +150,7 @@ export function AppearanceControls({
         onClick={() => onLanguageChange(nextLanguage)}
         aria-label={t(language === "en" ? "switchToAmharic" : "switchToEnglish")}
         title={t(language === "en" ? "switchToAmharic" : "switchToEnglish")}
-        className="flex h-9 min-w-9 items-center justify-center rounded-xl border border-[var(--nm-border)] bg-[var(--nm-surface)] px-1.5 text-[11px] font-bold text-[var(--nm-text)] transition-colors hover:bg-[var(--nm-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+        className="flex h-9 min-w-9 items-center justify-center rounded-xl border border-(--nm-border) bg-(--nm-surface) px-1.5 text-[11px] font-bold text-(--nm-text) transition-colors hover:bg-(--nm-hover) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
       >
         {language === "en" ? "አማ" : "EN"}
       </button>
@@ -160,7 +160,7 @@ export function AppearanceControls({
         aria-label={t("darkMode")}
         aria-checked={isDark}
         onClick={() => onThemeChange(isDark ? "light" : "dark")}
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--nm-border)] bg-[var(--nm-surface)] text-[var(--nm-text)] transition-colors hover:bg-[var(--nm-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-(--nm-border) bg-(--nm-surface) text-(--nm-text) transition-colors hover:bg-(--nm-hover) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
         title={isDark ? t("switchToLight") : t("switchToDark")}
       >
         <Icon name={isDark ? "sun" : "moon"} className="h-4 w-4" />
@@ -192,7 +192,7 @@ export function BottomNavigation({
   return (
     <nav
       aria-label={t("mainNavigation")}
-      className={`fixed inset-x-0 bottom-0 z-20 mx-auto grid h-[calc(72px+env(safe-area-inset-bottom))] w-full max-w-[390px] ${adminMode ? "grid-cols-5" : "grid-cols-3"} border-t border-[var(--nm-divider)] bg-[color-mix(in_srgb,var(--nm-surface)_94%,transparent)] px-[10px] pb-[env(safe-area-inset-bottom)] pt-[7px] backdrop-blur-lg`}
+      className={`fixed inset-x-0 bottom-0 z-20 mx-auto grid h-[calc(72px+env(safe-area-inset-bottom))] w-full max-w-[390px] md:max-w-3xl ${adminMode ? "grid-cols-5" : "grid-cols-3"} border-t border-(--nm-divider) bg-(--nm-surface) px-[10px] pb-[env(safe-area-inset-bottom)] pt-[7px]`}
     >
       {pages.map(({ id, label, icon }) => (
         <button
@@ -200,7 +200,7 @@ export function BottomNavigation({
           type="button"
           onClick={() => onPageChange(id)}
           aria-current={activePage === id ? "page" : undefined}
-          className={`relative flex flex-col items-center justify-center gap-[3px] rounded-[10px] text-[10.5px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-500 ${activePage === id ? "text-brand-500" : "text-[var(--nm-muted)]"}`}
+          className={`relative flex flex-col items-center justify-center gap-[3px] rounded-[10px] text-[10.5px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-500 ${activePage === id ? "text-brand-500" : "text-(--nm-muted)"}`}
         >
           {activePage === id && <span aria-hidden="true" className="absolute top-0 h-0.5 w-6 rounded-b-sm bg-brand-500" />}
           <Icon name={icon} className="h-[22px] w-[22px]" />

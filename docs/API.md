@@ -301,7 +301,7 @@ Errors use one JSON shape:
 - Public feeds include available listings only. Seller and admin views have the additional visibility defined above.
 - Search and filters apply only to the selected listing type, matching the Mini App tabs.
 - Do not expose Telegram user IDs, bot tokens, private profile data in feeds, or admin fields in public responses.
-- The initial API rate limit is 100 requests per client IP per 60-second window, configurable with `RATE_LIMIT_MAX` and `RATE_LIMIT_WINDOW_MS`. The server returns `429 RATE_LIMIT_EXCEEDED` with `Retry-After` and rate-limit headers. Revisit the limits and trusted proxy configuration for the chosen production host before release.
+- The initial API rate limit is 100 requests per direct peer IP per 60-second window, configurable with `RATE_LIMIT_MAX` and `RATE_LIMIT_WINDOW_MS`. The server returns `429 RATE_LIMIT_EXCEEDED` with `Retry-After` and rate-limit headers. Rate limiting ignores forwarded IP headers; behind a reverse proxy, requests may share the proxy's peer IP, so the host should enforce client-aware limits or provide a verified proxy boundary before release.
 
 - Production webhook delivery requires the public HTTPS application origin and webhook secret environment variables documented in the README.
 

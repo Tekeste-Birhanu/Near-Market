@@ -90,6 +90,7 @@ describe("listing details and seller profile", () => {
     renderListings();
 
     expect(await screen.findByText("Samsung phone")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Search listings" }));
     await user.type(screen.getByRole("searchbox", { name: "Search listings" }), "phone");
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/v1/listings?type=ITEM&limit=20&q=phone", expect.any(Object)));
     await user.click(screen.getByRole("button", { name: "View details" }));

@@ -73,8 +73,9 @@ describe("My listings", () => {
 
     renderProfile();
     expect(await screen.findByText("Phone")).toBeInTheDocument();
-    expect(screen.getByText("Status: Sold")).toBeInTheDocument();
-    await action.click(screen.getByRole("button", { name: "Mark available" }));
+    expect(screen.getByText("Sold")).toBeInTheDocument();
+    await action.click(screen.getByRole("button", { name: "Listing actions" }));
+    await action.click(screen.getByRole("menuitem", { name: "Mark available" }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(`/api/v1/listings/${listingId}/status`, expect.objectContaining({ method: "PATCH" })));
     expect(await screen.findByRole("status")).toHaveTextContent("Listing status updated.");
@@ -82,22 +83,29 @@ describe("My listings", () => {
 
   it("confirms deletion and removes the listing from the owner's list", async () => {
     saveSession({ accessToken: "signed-test-token", expiresAt: "2099-01-01T00:00:00.000Z", user });
+    const details = { ...listing, images: [], seller: { ...listing.seller, phoneNumber: null } };
+    let deleted = false;
     const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url === "/api/v1/me") return Promise.resolve(json(user));
-      if (url.startsWith("/api/v1/me/listings")) return Promise.resolve(json({ items: [listing], nextCursor: null }));
-      if (url === `/api/v1/listings/${listingId}` && init?.method === "DELETE") return Promise.resolve(new Response(null, { status: 204 }));
+      if (url.startsWith("/api/v1/me/listings")) return Promise.resolve(json({ items: deleted ? [] : [listing], nextCursor: null }));
+      if (url === `/api/v1/listings/${listingId}` && (!init?.method || init.method === "GET")) return Promise.resolve(json(details));
+      if (url === `/api/v1/listings/${listingId}` && init?.method === "DELETE") {
+        deleted = true;
+        return Promise.resolve(new Response(null, { status: 204 }));
+      }
       return Promise.resolve(json({}, 404));
     });
     vi.stubGlobal("fetch", fetchMock);
-    vi.stubGlobal("confirm", vi.fn(() => true));
     const action = userEvent.setup();
 
     renderProfile();
     expect(await screen.findByText("Phone")).toBeInTheDocument();
-    await action.click(screen.getByRole("button", { name: "Delete" }));
+    await action.click(screen.getByRole("button", { name: "Listing actions" }));
+    await action.click(screen.getByRole("menuitem", { name: "Delete" }));
 
-    expect(window.confirm).toHaveBeenCalledOnce();
+    expect(await screen.findByText("Permanently delete this listing and its photos?")).toBeInTheDocument();
+    await action.click(screen.getByRole("button", { name: "Delete" }));
     expect(await screen.findByText("You haven't posted any listings yet.")).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith(`/api/v1/listings/${listingId}`, expect.objectContaining({ method: "DELETE" }));
   });
@@ -121,7 +129,8 @@ describe("My listings", () => {
 
     renderProfile();
     await screen.findByText("Phone");
-    await action.click(screen.getByRole("button", { name: "Edit" }));
+    await action.click(screen.getByRole("button", { name: "Listing actions" }));
+    await action.click(screen.getByRole("menuitem", { name: "Edit" }));
     const titleInput = await screen.findByRole("textbox", { name: "Item name" });
     await action.clear(titleInput);
     await action.type(titleInput, "Updated phone");

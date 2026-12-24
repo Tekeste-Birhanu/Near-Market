@@ -200,7 +200,7 @@ function ListingDetailsView({
   }, [onBack]);
 
   return (
-    <section className="fixed inset-0 z-40 mx-auto min-h-dvh w-full max-w-[390px] overflow-y-auto bg-[var(--nm-page)] text-[var(--nm-text)]" role="dialog" aria-modal="true" aria-label={t("listingDetails")}>
+    <section className="fixed inset-0 z-40 mx-auto min-h-dvh w-full max-w-[390px] overflow-y-auto bg-(--nm-page) text-(--nm-text)" role="dialog" aria-modal="true" aria-label={t("listingDetails")}>
       <PageHeader title={t("listingDetails")} theme={theme} onThemeChange={onThemeChange} language={language} onLanguageChange={onLanguageChange} t={t} onBack={onBack} backRef={backRef} />
       {loading ? (
         <>
@@ -210,7 +210,7 @@ function ListingDetailsView({
       ) : error ? (
         <div className="flex min-h-[45vh] flex-col items-center justify-center gap-3 px-6 text-center">
           <h2 id="listing-detail-heading" className="text-base font-bold">{t(error === "unavailable" ? "listingUnavailable" : error === "notFound" ? "listingNotFound" : "detailsLoadFailed")}</h2>
-          {error === "failed" && <button type="button" onClick={() => setRetryKey((key) => key + 1)} className="rounded-lg bg-[var(--nm-action)] px-4 py-2 text-xs font-bold text-white">{t("retry")}</button>}
+          {error === "failed" && <button type="button" onClick={() => setRetryKey((key) => key + 1)} className="rounded-lg bg-(--nm-action) px-4 py-2 text-xs font-bold text-white">{t("retry")}</button>}
           <button type="button" onClick={onBack} className="rounded-lg px-4 py-2 text-xs font-semibold text-brand-500">{t("back")}</button>
         </div>
       ) : listing ? (
@@ -222,26 +222,26 @@ function ListingDetailsView({
               <h2 id="listing-detail-heading" className="mt-1 text-base font-bold leading-5">{listing.type === "ITEM" ? listing.title : t("houseRental")}</h2>
               <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
                 <p className="text-lg font-extrabold">{listing.priceAmount === null ? t("contactForPrice") : `ETB ${Number(listing.priceAmount).toLocaleString("en-ET")}`}</p>
-                {listing.type === "HOUSE_RENTAL" && <span className="text-xs text-[var(--nm-muted)]">{t("month")}</span>}
+                {listing.type === "HOUSE_RENTAL" && <span className="text-xs text-(--nm-muted)">{t("month")}</span>}
               </div>
-              {listing.type === "ITEM" && listing.category && <p className="mt-2 text-xs text-[var(--nm-muted)]">{t("category")}: {t(listing.category === "ELECTRONICS" ? "electronics" : listing.category === "CLOTHING" ? "clothing" : "other")}</p>}
-              {listing.status !== "AVAILABLE" && <p className="mt-2 text-xs font-semibold text-[var(--nm-muted)]">{t(listing.status === "SOLD" ? "sold" : "unavailable")}</p>}
+              {listing.type === "ITEM" && listing.category && <p className="mt-2 text-xs text-(--nm-muted)">{t("category")}: {t(listing.category === "ELECTRONICS" ? "electronics" : listing.category === "CLOTHING" ? "clothing" : "other")}</p>}
+              {listing.status !== "AVAILABLE" && <p className="mt-2 text-xs font-semibold text-(--nm-muted)">{t(listing.status === "SOLD" ? "sold" : "unavailable")}</p>}
             </div>
 
             {listing.type === "HOUSE_RENTAL" && listing.rentalAddress && <section>
-              <h2 className="text-xs font-bold text-[var(--nm-secondary)]">{t("address")}</h2>
-              <p className="mt-1 whitespace-pre-wrap text-sm text-[var(--nm-secondary)]">{listing.rentalAddress}</p>
+              <h2 className="text-xs font-bold text-(--nm-secondary)">{t("address")}</h2>
+              <p className="mt-1 whitespace-pre-wrap text-sm text-(--nm-secondary)">{listing.rentalAddress}</p>
             </section>}
             <section>
-              <h2 className="text-xs font-bold text-[var(--nm-secondary)]">{t("description")}</h2>
-              <p className="mt-1 whitespace-pre-wrap text-sm leading-5 text-[var(--nm-secondary)]">{listing.description || t("descriptionUnavailable")}</p>
+              <h2 className="text-xs font-bold text-(--nm-secondary)">{t("description")}</h2>
+              <p className="mt-1 whitespace-pre-wrap text-sm leading-5 text-(--nm-secondary)">{listing.description || t("descriptionUnavailable")}</p>
             </section>
 
             {!adminMode && currentUserId && listing.seller.id === currentUserId && <section className="space-y-2">
               {ownerActionError && <p role="alert" className="text-sm text-red-600">{ownerActionError}</p>}
               {!confirmOwnerDelete ? <>
-                <button type="button" onClick={() => onEditListing?.(listing.id)} className="h-11 w-full rounded-xl bg-[var(--nm-action)] text-sm font-semibold text-white">{t("editListing")}</button>
-                <button type="button" onClick={() => void changeOwnerStatus()} disabled={ownerWorking} className="h-11 w-full rounded-xl border border-[var(--nm-border)] text-sm font-semibold disabled:opacity-60">{t(listing.status === "AVAILABLE" ? listing.type === "ITEM" ? "markSold" : "markUnavailable" : "markAvailable")}</button>
+                <button type="button" onClick={() => onEditListing?.(listing.id)} className="h-11 w-full rounded-xl bg-(--nm-action) text-sm font-semibold text-white">{t("editListing")}</button>
+                <button type="button" onClick={() => void changeOwnerStatus()} disabled={ownerWorking} className="h-11 w-full rounded-xl border border-(--nm-border) text-sm font-semibold disabled:opacity-60">{t(listing.status === "AVAILABLE" ? listing.type === "ITEM" ? "markSold" : "markUnavailable" : "markAvailable")}</button>
                 <button type="button" onClick={() => setConfirmOwnerDelete(true)} className="h-11 w-full rounded-xl border border-red-500/50 text-sm font-semibold text-red-600">{t("deleteListing")}</button>
               </> : <div className="rounded-xl border border-red-500/30 bg-red-500/5 p-3">
                 <p className="text-sm">{t("confirmDeleteListing")}</p>
@@ -253,16 +253,16 @@ function ListingDetailsView({
             </section>}
 
             <SurfaceCard className="p-3">
-              <h2 className="mb-2 text-xs font-bold text-[var(--nm-secondary)]">{t("seller")}</h2>
+              <h2 className="mb-2 text-xs font-bold text-(--nm-secondary)">{t("seller")}</h2>
               <button type="button" onClick={() => onSeller(listing.seller.id)} className="flex w-full items-center justify-between gap-3 rounded-lg py-1 text-left focus-visible:outline-2 focus-visible:outline-brand-500">
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-bold">{listing.seller.displayName}</span>
-                  {listing.seller.telegramUsername && <span className="mt-0.5 block truncate text-xs text-[var(--nm-muted)]">@{listing.seller.telegramUsername}</span>}
+                  {listing.seller.telegramUsername && <span className="mt-0.5 block truncate text-xs text-(--nm-muted)">@{listing.seller.telegramUsername}</span>}
                 </span>
-                <Icon name="chevron" className="h-4 w-4 shrink-0 text-[var(--nm-muted)]" />
+                <Icon name="chevron" className="h-4 w-4 shrink-0 text-(--nm-muted)" />
               </button>
-              {listing.seller.telegramUsername && <a href={telegramUrl(listing.seller.telegramUsername)} target="_blank" rel="noopener noreferrer" className="mt-3 flex h-10 items-center justify-center gap-2 rounded-xl bg-[var(--nm-action)] text-xs font-bold text-white hover:bg-[var(--nm-action-hover)]"><Icon name="send" className="h-4 w-4" />{t("contactSeller")}</a>}
-              {listing.seller.phoneNumber && <a href={`tel:${listing.seller.phoneNumber.replace(/[^\d+*#,;]/g, "")}`} className="mt-2 flex h-10 items-center justify-center rounded-xl border border-[var(--nm-border)] text-xs font-semibold">{t("phoneNumber")}: {listing.seller.phoneNumber}</a>}
+              {listing.seller.telegramUsername && <a href={telegramUrl(listing.seller.telegramUsername)} target="_blank" rel="noopener noreferrer" className="mt-3 flex h-10 items-center justify-center gap-2 rounded-xl bg-(--nm-action) text-xs font-bold text-white hover:bg-(--nm-action-hover)"><Icon name="send" className="h-4 w-4" />{t("contactSeller")}</a>}
+              {listing.seller.phoneNumber && <a href={`tel:${listing.seller.phoneNumber.replace(/[^\d+*#,;]/g, "")}`} className="mt-2 flex h-10 items-center justify-center rounded-xl border border-(--nm-border) text-xs font-semibold">{t("phoneNumber")}: {listing.seller.phoneNumber}</a>}
             </SurfaceCard>
             {adminMode && <section className="space-y-2">
               {removeError && <p role="alert" className="text-sm text-red-500">{t("adminListingRemovalFailed")}</p>}
@@ -348,7 +348,7 @@ function SellerProfileView({
   }, [onBack]);
 
   return (
-    <section className="fixed inset-0 z-40 mx-auto min-h-dvh w-full max-w-[390px] overflow-y-auto bg-[var(--nm-page)] text-[var(--nm-text)]" role="dialog" aria-modal="true" aria-label={t("sellerProfile")}>
+    <section className="fixed inset-0 z-40 mx-auto min-h-dvh w-full max-w-[390px] overflow-y-auto bg-(--nm-page) text-(--nm-text)" role="dialog" aria-modal="true" aria-label={t("sellerProfile")}>
       <PageHeader title={t("sellerProfile")} theme={theme} onThemeChange={onThemeChange} language={language} onLanguageChange={onLanguageChange} t={t} onBack={onBack} backRef={backRef} />
       {loading && !seller ? (
         <>
@@ -357,7 +357,7 @@ function SellerProfileView({
         </>
       ) : error ? (
         <div className="flex min-h-[45vh] flex-col items-center justify-center gap-3 px-6 text-center">
-          <p role="alert" className="text-sm text-[var(--nm-muted)]">{t("sellerLoadFailed")}</p>
+          <p role="alert" className="text-sm text-(--nm-muted)">{t("sellerLoadFailed")}</p>
           <RefreshButton onClick={() => setRetryKey((key) => key + 1)} refreshing={loading} label="refreshSellerProfile" t={t} />
         </div>
       ) : seller ? (
@@ -373,10 +373,10 @@ function SellerProfileView({
           </div>
           {listings.length ? <div className="grid gap-2">{listings.map((listing) => <ListingCard key={listing.id} listing={toCardListing(listing)} onDetails={(selected) => onListing(selected.id)} t={t} />)}
             {nextCursor && <div className="flex flex-col items-center gap-2 pt-2">
-              {loadMoreError && <p role="alert" className="text-xs text-[var(--nm-muted)]">{t("sellerLoadFailed")}</p>}
+              {loadMoreError && <p role="alert" className="text-xs text-(--nm-muted)">{t("sellerLoadFailed")}</p>}
               <button type="button" onClick={() => void loadMore()} disabled={loadingMore} className="rounded-lg px-4 py-2 text-xs font-bold text-brand-500 disabled:opacity-60">{loadingMore ? t("loadingListings") : loadMoreError ? t("retry") : t("loadMore")}</button>
             </div>}
-          </div> : <p className="py-8 text-center text-sm text-[var(--nm-muted)]">{t("noSellerListings")}</p>}
+          </div> : <p className="py-8 text-center text-sm text-(--nm-muted)">{t("noSellerListings")}</p>}
         </main>
       ) : null}
     </section>
@@ -387,32 +387,32 @@ function ListingDetailSkeleton() {
   return (
     <article aria-hidden="true">
       {/* Photo area — matches aspect-[4/3] */}
-      <div className="animate-shimmer aspect-[4/3] w-full bg-[var(--nm-hover)]" />
+      <div className="animate-shimmer aspect-[4/3] w-full bg-(--nm-hover)" />
       <div className="space-y-4 px-4 pt-4">
         {/* Badge + title + price */}
         <div className="space-y-2">
-          <div className="animate-shimmer h-3 w-16 rounded-md bg-[var(--nm-hover)]" />
-          <div className="animate-shimmer h-5 w-3/4 rounded-md bg-[var(--nm-hover)]" />
-          <div className="animate-shimmer h-6 w-1/3 rounded-md bg-[var(--nm-hover)]" />
+          <div className="animate-shimmer h-3 w-16 rounded-md bg-(--nm-hover)" />
+          <div className="animate-shimmer h-5 w-3/4 rounded-md bg-(--nm-hover)" />
+          <div className="animate-shimmer h-6 w-1/3 rounded-md bg-(--nm-hover)" />
         </div>
         {/* Description block */}
         <div className="space-y-2">
-          <div className="animate-shimmer h-3 w-20 rounded-md bg-[var(--nm-hover)]" />
-          <div className="animate-shimmer h-3 w-full rounded-md bg-[var(--nm-hover)]" />
-          <div className="animate-shimmer h-3 w-5/6 rounded-md bg-[var(--nm-hover)]" />
-          <div className="animate-shimmer h-3 w-4/6 rounded-md bg-[var(--nm-hover)]" />
+          <div className="animate-shimmer h-3 w-20 rounded-md bg-(--nm-hover)" />
+          <div className="animate-shimmer h-3 w-full rounded-md bg-(--nm-hover)" />
+          <div className="animate-shimmer h-3 w-5/6 rounded-md bg-(--nm-hover)" />
+          <div className="animate-shimmer h-3 w-4/6 rounded-md bg-(--nm-hover)" />
         </div>
         {/* Seller card */}
         <SurfaceCard className="p-3">
-          <div className="animate-shimmer mb-3 h-3 w-10 rounded-md bg-[var(--nm-hover)]" />
+          <div className="animate-shimmer mb-3 h-3 w-10 rounded-md bg-(--nm-hover)" />
           <div className="flex items-center justify-between gap-3">
             <div className="space-y-1.5">
-              <div className="animate-shimmer h-3.5 w-28 rounded-md bg-[var(--nm-hover)]" />
-              <div className="animate-shimmer h-3 w-20 rounded-md bg-[var(--nm-hover)]" />
+              <div className="animate-shimmer h-3.5 w-28 rounded-md bg-(--nm-hover)" />
+              <div className="animate-shimmer h-3 w-20 rounded-md bg-(--nm-hover)" />
             </div>
-            <div className="animate-shimmer h-4 w-4 rounded bg-[var(--nm-hover)]" />
+            <div className="animate-shimmer h-4 w-4 rounded bg-(--nm-hover)" />
           </div>
-          <div className="animate-shimmer mt-3 h-10 w-full rounded-xl bg-[var(--nm-hover)]" />
+          <div className="animate-shimmer mt-3 h-10 w-full rounded-xl bg-(--nm-hover)" />
         </SurfaceCard>
       </div>
     </article>
@@ -424,11 +424,11 @@ function SellerProfileSkeleton() {
     <main aria-hidden="true" className="px-4 pb-10 pt-4">
       {/* Name card */}
       <SurfaceCard className="p-4">
-        <div className="animate-shimmer h-4 w-32 rounded-md bg-[var(--nm-hover)]" />
-        <div className="animate-shimmer mt-2 h-3 w-20 rounded-md bg-[var(--nm-hover)]" />
+        <div className="animate-shimmer h-4 w-32 rounded-md bg-(--nm-hover)" />
+        <div className="animate-shimmer mt-2 h-3 w-20 rounded-md bg-(--nm-hover)" />
       </SurfaceCard>
       {/* Listings heading */}
-      <div className="animate-shimmer mb-3 mt-5 h-3.5 w-28 rounded-md bg-[var(--nm-hover)]" />
+      <div className="animate-shimmer mb-3 mt-5 h-3.5 w-28 rounded-md bg-(--nm-hover)" />
       {/* Two listing card skeletons */}
       <div className="grid gap-2">
         <ListingCardSkeleton />
@@ -447,7 +447,7 @@ function PhotoGallery({ images, title, t }: { images: ApiListingImage[]; title: 
   const activePhoto = photos[activeIndex];
 
   return (
-    <section aria-label={t("listingPhotos")} className="relative aspect-[4/3] w-full overflow-hidden bg-[var(--nm-surface)]" onTouchStart={(event) => {
+    <section aria-label={t("listingPhotos")} className="relative aspect-[4/3] w-full overflow-hidden bg-(--nm-surface)" onTouchStart={(event) => {
       const touch = event.touches[0];
       if (touch) touchStart.current = { x: touch.clientX, y: touch.clientY };
     }} onTouchEnd={(event) => {
@@ -459,7 +459,7 @@ function PhotoGallery({ images, title, t }: { images: ApiListingImage[]; title: 
       const dy = touch.clientY - start.y;
       if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) change(dx < 0 ? 1 : -1);
     }}>
-      {activePhoto ? <ListingImage url={imageRequestPath(activePhoto.url)} alt={title} className="h-full w-full object-cover" t={t} /> : <div role="img" aria-label={t("imageUnavailable")} className="h-full w-full bg-[var(--nm-hover)]" />}
+      {activePhoto ? <ListingImage url={imageRequestPath(activePhoto.url)} alt={title} className="h-full w-full object-cover" t={t} /> : <div role="img" aria-label={t("imageUnavailable")} className="h-full w-full bg-(--nm-hover)" />}
       {photos.length > 1 && <>
         <button type="button" aria-label={t("previousPhoto")} onClick={() => change(-1)} className="absolute left-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white"><Icon name="chevron" className="h-5 w-5 rotate-180" /></button>
         <button type="button" aria-label={t("nextPhoto")} onClick={() => change(1)} className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white"><Icon name="chevron" className="h-5 w-5" /></button>
@@ -481,7 +481,7 @@ function PageHeader({ title, theme, onThemeChange, language, onLanguageChange, t
   onBack: () => void;
   backRef: React.RefObject<HTMLButtonElement | null>;
 }) {
-  return <header className="flex min-h-[64px] items-center justify-between gap-3 bg-[var(--nm-header)] px-5 pb-1 pt-[max(6px,env(safe-area-inset-top))]">
+  return <header className="flex min-h-[64px] items-center justify-between gap-3 bg-(--nm-header) px-5 pb-1 pt-[max(6px,env(safe-area-inset-top))]">
     <div className="flex min-w-0 items-center gap-1">
       <BackButton ref={backRef} label={t("back")} onClick={onBack} className="-ml-2 h-9 w-9 justify-center p-0" />
       <h1 className="truncate text-xl font-bold leading-6">{title}</h1>

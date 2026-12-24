@@ -108,7 +108,7 @@ describe("admin listing review and removal", () => {
     expect(response.status).toBe(200);
     expect(response.body.items[0]).toMatchObject({ id: listingId, status: "SOLD" });
     expect(repository.findRetained).toHaveBeenCalledWith({
-      type: "ITEM", sort: "OLDEST", q: "phone", category: "ELECTRONICS", condition: "USED", minPrice: "100", limit: 7,
+      type: "ITEM", sort: "OLDEST", status: "AVAILABLE", q: "phone", category: "ELECTRONICS", condition: "USED", minPrice: "100", limit: 7,
     });
   });
 

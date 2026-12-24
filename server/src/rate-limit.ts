@@ -7,14 +7,26 @@ interface WindowEntry {
 
 export function createRateLimiter(maxRequests: number, windowMs: number): RequestHandler {
   const clients = new Map<string, WindowEntry>();
+  const maxEntries = 10_000;
   let requestsSinceCleanup = 0;
 
   return (req, res, next) => {
     const now = Date.now();
-    const key = req.ip ?? req.socket.remoteAddress ?? "unknown";
+    // Forwarded IP headers are caller-controlled unless the proxy chain is
+    // explicitly verified. Use the direct peer so they cannot mint buckets.
+    const key = req.socket.remoteAddress ?? "unknown";
     let entry = clients.get(key);
 
     if (!entry || entry.resetAt <= now) {
+      if (!entry && clients.size >= maxEntries) {
+        for (const [clientKey, clientEntry] of clients) {
+          if (clientEntry.resetAt <= now) clients.delete(clientKey);
+        }
+        if (clients.size >= maxEntries) {
+          const oldestKey = clients.keys().next().value;
+          if (oldestKey !== undefined) clients.delete(oldestKey);
+        }
+      }
       entry = { count: 0, resetAt: now + windowMs };
       clients.set(key, entry);
     }

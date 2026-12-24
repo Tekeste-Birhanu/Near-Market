@@ -94,7 +94,7 @@ docs/     Product, flow, design, architecture, schema, and API documentation
 
 ## 9. Cross-cutting requirements
 
-- **API rate limiting:** The initial Express process limit is 100 requests per client IP per 60 seconds (`RATE_LIMIT_MAX`, `RATE_LIMIT_WINDOW_MS`), returning the API `429` error shape. It is in-memory per process; revisit limits and configure trusted proxy handling for the selected production host before release.
+- **API rate limiting:** The initial Express process limit is 100 requests per direct peer IP per 60 seconds (`RATE_LIMIT_MAX`, `RATE_LIMIT_WINDOW_MS`), returning the API `429` error shape. Rate limiting ignores forwarded IP headers. The limiter is in-memory per process; behind a reverse proxy, requests may share the proxy's peer IP and the host should enforce client-aware limits or provide a verified proxy boundary before release.
 - **Background work and external services:** No external image storage service is used in v1. Compress listing images and enforce the 5 MB per-image upload limit.
 
 ## 10. Open technical questions

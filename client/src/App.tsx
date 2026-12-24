@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { ApiError } from "./api/client";
 import { clearImageCache } from "./api/image-cache";
 import { BottomNavigation, type MainPage, type Theme } from "./components/SharedUI";
@@ -6,8 +6,9 @@ import { usePreferences } from "./hooks/usePreferences";
 import { ListingsPage } from "./pages/ListingsPage";
 import { PostPage } from "./pages/PostPage";
 import { ProfilePage } from "./pages/ProfilePage";
-import { AdminDashboardPage } from "./pages/AdminDashboardPage";
-import { AdminUsersPage } from "./pages/AdminUsersPage";
+
+const AdminDashboardPage = lazy(() => import("./pages/AdminDashboardPage").then((mod) => ({ default: mod.AdminDashboardPage })));
+const AdminUsersPage = lazy(() => import("./pages/AdminUsersPage").then((mod) => ({ default: mod.AdminUsersPage })));
 import {
   createSession,
   getTelegramInitData,
@@ -72,7 +73,7 @@ export function DesignPreview({
   }, [onListingPublished]);
 
   return (
-    <div className="mx-auto min-h-dvh w-full max-w-[390px] bg-[var(--nm-bg)] text-[var(--nm-text)]">
+    <div className="mx-auto min-h-dvh w-full max-w-[390px] bg-(--nm-bg) text-(--nm-text) md:max-w-3xl">
       {visitedPages.has("listings") && (
         <div hidden={activePage !== "listings"}>
           <ListingsPage theme={theme} onThemeChange={onThemeChange} language={language} onLanguageChange={onLanguageChange} t={t} previewMode={previewMode} onPost={() => handlePageChange("post")} newListingId={newListingId} onNewListingOpened={onNewListingOpened} adminMode={adminMode} currentUserId={user?.id} onDirtyChange={reportPageDirty} />
@@ -80,12 +81,16 @@ export function DesignPreview({
       )}
       {adminMode && visitedPages.has("dashboard") && (
         <div hidden={activePage !== "dashboard"}>
-          <AdminDashboardPage theme={theme} onThemeChange={onThemeChange} language={language} onLanguageChange={onLanguageChange} t={t} isActive={activePage === "dashboard"} />
+          <Suspense fallback={<main className="p-6 text-center text-sm text-(--nm-muted)" role="status">{t("loadingListings")}</main>}>
+            <AdminDashboardPage theme={theme} onThemeChange={onThemeChange} language={language} onLanguageChange={onLanguageChange} t={t} isActive={activePage === "dashboard"} />
+          </Suspense>
         </div>
       )}
       {adminMode && visitedPages.has("users") && (
         <div hidden={activePage !== "users"}>
-          <AdminUsersPage theme={theme} onThemeChange={onThemeChange} language={language} onLanguageChange={onLanguageChange} t={t} isActive={activePage === "users"} currentUserId={user?.id} />
+          <Suspense fallback={<main className="p-6 text-center text-sm text-(--nm-muted)" role="status">{t("loadingListings")}</main>}>
+            <AdminUsersPage theme={theme} onThemeChange={onThemeChange} language={language} onLanguageChange={onLanguageChange} t={t} isActive={activePage === "users"} currentUserId={user?.id} />
+          </Suspense>
         </div>
       )}
       {visitedPages.has("post") && (
@@ -98,7 +103,7 @@ export function DesignPreview({
           <ProfilePage theme={theme} onThemeChange={onThemeChange} language={language} onLanguageChange={onLanguageChange} user={user} onUserChange={onUserChange} onDirtyChange={reportPageDirty} t={t} />
         </div>
       )}
-      {postSuccessNotice && <p role="status" className="fixed left-4 right-4 top-[max(12px,env(safe-area-inset-top))] z-[60] mx-auto max-w-[358px] rounded-xl bg-green-600 px-4 py-3 text-sm font-semibold text-white shadow-lg">{postSuccessNotice}</p>}
+      {postSuccessNotice && <p role="status" className="fixed left-4 right-4 top-[max(12px,env(safe-area-inset-top))] z-[60] mx-auto max-w-[358px] rounded-xl bg-(--nm-success) px-4 py-3 text-sm font-semibold text-white shadow-lg md:max-w-md">{postSuccessNotice}</p>}
       <BottomNavigation activePage={activePage} onPageChange={handlePageChange} t={t} adminMode={adminMode} />
     </div>
   );
@@ -179,21 +184,21 @@ export function App() {
     );
   }
   if (auth.status === "loading") {
-    return <main className="p-6 text-center text-sm text-[var(--nm-muted)]" role="status">{t("signingIn")}</main>;
+    return <main className="p-6 text-center text-sm text-(--nm-muted)" role="status">{t("signingIn")}</main>;
   }
   if (auth.status === "outside-telegram") {
-    return <main className="p-6 text-center text-sm text-[var(--nm-muted)]">{t("openInTelegram")}</main>;
+    return <main className="p-6 text-center text-sm text-(--nm-muted)">{t("openInTelegram")}</main>;
   }
   if (auth.status === "error") {
     return (
-      <main className="space-y-2 p-6 text-center text-sm text-[var(--nm-muted)]" role="alert">
-        <p className="font-semibold text-[var(--nm-text)]">{t("couldNotSignIn")}</p>
+      <main className="space-y-2 p-6 text-center text-sm text-(--nm-muted)" role="alert">
+        <p className="font-semibold text-(--nm-text)">{t("couldNotSignIn")}</p>
         <p>{auth.message}</p>
       </main>
     );
   }
   if (adminMode && !auth.session.user.isAdmin) {
-    return <main className="p-6 text-center text-sm text-[var(--nm-muted)]" role="alert">{t("adminAccessRequired")}</main>;
+    return <main className="p-6 text-center text-sm text-(--nm-muted)" role="alert">{t("adminAccessRequired")}</main>;
   }
   return (
     <DesignPreview

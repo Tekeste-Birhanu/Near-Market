@@ -91,6 +91,16 @@ describe("API app", () => {
     });
     expect(response.headers["retry-after"]).toBeDefined();
   });
+
+  it("does not let X-Forwarded-For values create new rate limit buckets", async () => {
+    const app = createApp({ rateLimitMax: 1, rateLimitWindowMs: 60_000 });
+
+    expect((await request(app).get("/health")).status).toBe(200);
+    expect((await request(app).get("/health").set("X-Forwarded-For", "198.51.100.10")).status).toBe(429);
+    const response = await request(app).get("/health").set("X-Forwarded-For", "198.51.100.10, 203.0.113.25");
+
+    expect(response.status).toBe(429);
+  });
 });
 
 describe("loadConfig", () => {

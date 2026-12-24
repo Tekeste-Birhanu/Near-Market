@@ -78,13 +78,16 @@ function ItemListingForm({ userId, t, onDirtyChange, onPublished, onBack }: {
 
   useEffect(() => {
     onDirtyChange(isDirty);
+    return () => onDirtyChange(false);
+  }, [isDirty, onDirtyChange]);
+
+  useEffect(() => {
     try {
       window.sessionStorage.setItem(`near-market.item-draft.${userId}`, JSON.stringify(draft));
     } catch {
       // The current component state still preserves the draft for this visit.
     }
-    return () => onDirtyChange(false);
-  }, [draft, images, isDirty, onDirtyChange, userId]);
+  }, [draft, userId]);
 
   useEffect(() => () => imageUrls.forEach((url) => URL.revokeObjectURL(url)), [imageUrls]);
 
@@ -170,28 +173,28 @@ function ItemListingForm({ userId, t, onDirtyChange, onPublished, onBack }: {
     }
   }
 
-  const fieldClass = "h-10 w-full rounded-xl border border-[var(--nm-border)] bg-[var(--nm-surface)] px-3 text-sm text-[var(--nm-text)] outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20";
-  const labelClass = "block space-y-2 text-xs font-semibold text-[var(--nm-secondary)]";
+  const fieldClass = "h-10 w-full rounded-xl border border-(--nm-border) bg-(--nm-surface) px-3 text-sm text-(--nm-text) outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20";
+  const labelClass = "block space-y-2 text-xs font-semibold text-(--nm-secondary)";
 
   return (
     <>
       <div className="mb-3 flex min-w-0 items-center gap-1">
         <BackButton label={t("back")} onClick={requestBack} className="-ml-2 h-9 w-9 justify-center p-0" />
-        <h2 className="min-w-0 text-base font-semibold text-[var(--nm-text)]">{t("postItem")}</h2>
+        <h2 className="min-w-0 text-base font-semibold text-(--nm-text)">{t("postItem")}</h2>
       </div>
       <form ref={formRef} onSubmit={(event) => void submit(event)} noValidate aria-label={t("postItem")} className="space-y-3 pb-4">
         <SurfaceCard aria-labelledby="item-details-heading" className="space-y-3 p-4">
-          <h2 id="item-details-heading" className="mb-1 text-sm font-bold text-[var(--nm-text)]">{t("itemDetails")}</h2>
+          <h2 id="item-details-heading" className="mb-1 text-sm font-bold text-(--nm-text)">{t("itemDetails")}</h2>
         <label className={labelClass}>
           <span>{t("itemTitle")}</span>
           <input autoComplete="off" maxLength={120} value={draft.title} onChange={(event) => updateDraft("title", event.target.value)} aria-invalid={Boolean(errors.title)} aria-describedby={errors.title ? "item-title-error" : undefined} className={fieldClass} />
-          {errors.title && <span id="item-title-error" className="block text-xs font-normal text-red-500">{errors.title}</span>}
+          {errors.title && <span id="item-title-error" className="block text-xs font-normal text-(--nm-danger)">{errors.title}</span>}
         </label>
 
         <label className={labelClass}>
           <span>{t("itemDescription")} ({t("optional")})</span>
           <textarea maxLength={5000} rows={4} value={draft.description} onChange={(event) => updateDraft("description", event.target.value)} aria-invalid={Boolean(errors.description)} aria-describedby={errors.description ? "item-description-error" : undefined} className={`${fieldClass} h-auto min-h-24 resize-none py-2.5`} />
-          {errors.description && <span id="item-description-error" className="block text-xs font-normal text-red-500">{errors.description}</span>}
+          {errors.description && <span id="item-description-error" className="block text-xs font-normal text-(--nm-danger)">{errors.description}</span>}
         </label>
 
         <div>
@@ -210,14 +213,14 @@ function ItemListingForm({ userId, t, onDirtyChange, onPublished, onBack }: {
               { value: "OTHER", label: t("other") },
             ]}
           />
-          {errors.category && <span id="item-category-error" className="mt-1 block text-xs font-normal text-red-500">{errors.category}</span>}
+          {errors.category && <span id="item-category-error" className="mt-1 block text-xs font-normal text-(--nm-danger)">{errors.category}</span>}
         </div>
 
         <fieldset aria-invalid={Boolean(errors.condition)} aria-describedby={errors.condition ? "item-condition-error" : undefined} className="space-y-2">
-          <legend className="text-xs font-semibold text-[var(--nm-secondary)]">{t("condition")}</legend>
+          <legend className="text-xs font-semibold text-(--nm-secondary)">{t("condition")}</legend>
           <div className="flex gap-2">
             {(["NEW", "USED"] as const).map((condition) => (
-              <label key={condition} className="flex min-h-10 flex-1 cursor-pointer items-center gap-2 rounded-xl border border-[var(--nm-border)] bg-[var(--nm-surface)] px-3 text-sm text-[var(--nm-text)] transition-colors hover:bg-[var(--nm-hover)] has-[:checked]:border-brand-500 has-[:checked]:bg-[var(--nm-accent-soft)] has-[:checked]:text-[var(--nm-accent-text)] focus-within:ring-2 focus-within:ring-brand-500/20">
+              <label key={condition} className="flex min-h-10 flex-1 cursor-pointer items-center gap-2 rounded-xl border border-(--nm-border) bg-(--nm-surface) px-3 text-sm text-(--nm-text) transition-colors hover:bg-(--nm-hover) has-[:checked]:border-brand-500 has-[:checked]:bg-(--nm-accent-soft) has-[:checked]:text-(--nm-accent-text) focus-within:ring-2 focus-within:ring-brand-500/20">
                 <input
                   type="radio"
                   name={`item-condition-${userId}`}
@@ -232,13 +235,13 @@ function ItemListingForm({ userId, t, onDirtyChange, onPublished, onBack }: {
               </label>
             ))}
           </div>
-          {errors.condition && <span id="item-condition-error" className="block text-xs font-normal text-red-500">{errors.condition}</span>}
+          {errors.condition && <span id="item-condition-error" className="block text-xs font-normal text-(--nm-danger)">{errors.condition}</span>}
         </fieldset>
 
         </SurfaceCard>
 
         <SurfaceCard aria-labelledby="item-price-heading" className="space-y-3 p-4">
-          <h2 id="item-price-heading" className="text-sm font-bold text-[var(--nm-text)]">{t("price")}</h2>
+          <h2 id="item-price-heading" className="text-sm font-bold text-(--nm-text)">{t("price")}</h2>
           <fieldset className="space-y-2">
           <legend className="sr-only">{t("price")}</legend>
           <div className="grid grid-cols-2 gap-2">
@@ -246,7 +249,7 @@ function ItemListingForm({ userId, t, onDirtyChange, onPublished, onBack }: {
               { contactForPrice: false, label: t("setPrice") },
               { contactForPrice: true, label: t("contactForPrice") },
             ] as const).map((option) => (
-              <label key={option.label} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-[var(--nm-border)] bg-[var(--nm-surface)] px-3 text-sm text-[var(--nm-text)] transition-colors hover:bg-[var(--nm-hover)] has-[:checked]:border-brand-500 has-[:checked]:bg-[var(--nm-accent-soft)] has-[:checked]:text-[var(--nm-accent-text)] focus-within:ring-2 focus-within:ring-brand-500/20">
+              <label key={option.label} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-(--nm-border) bg-(--nm-surface) px-3 text-sm text-(--nm-text) transition-colors hover:bg-(--nm-hover) has-[:checked]:border-brand-500 has-[:checked]:bg-(--nm-accent-soft) has-[:checked]:text-(--nm-accent-text) focus-within:ring-2 focus-within:ring-brand-500/20">
                 <input type="radio" name={`item-pricing-mode-${userId}`} value={option.contactForPrice ? "contact" : "set-price"} checked={draft.contactForPrice === option.contactForPrice} onChange={() => { updateDraft("contactForPrice", option.contactForPrice); if (option.contactForPrice) setErrors((current) => ({ ...current, priceAmount: "" })); }} className="h-4 w-4 shrink-0 accent-brand-500" />
                 <span className="leading-5">{option.label}</span>
               </label>
@@ -256,7 +259,7 @@ function ItemListingForm({ userId, t, onDirtyChange, onPublished, onBack }: {
             <label className={labelClass}>
               <span>{t("priceAmountLabel")}</span>
               <input type="number" min="0" max="9999999999.99" step="0.01" inputMode="decimal" value={draft.priceAmount} onChange={(event) => updateDraft("priceAmount", event.target.value)} placeholder={t("enterPrice")} aria-invalid={Boolean(errors.priceAmount)} aria-describedby={errors.priceAmount ? "item-price-error" : undefined} className={fieldClass} />
-              {errors.priceAmount && <span id="item-price-error" className="block text-xs font-normal text-red-500">{errors.priceAmount}</span>}
+              {errors.priceAmount && <span id="item-price-error" className="block text-xs font-normal text-(--nm-danger)">{errors.priceAmount}</span>}
             </label>
           </>}
           </fieldset>
@@ -265,43 +268,43 @@ function ItemListingForm({ userId, t, onDirtyChange, onPublished, onBack }: {
         <SurfaceCard aria-labelledby="item-photos-heading" className="space-y-3 p-4">
           <div>
             <div className="flex items-center justify-between gap-3">
-              <h2 id="item-photos-heading" className="text-sm font-bold text-[var(--nm-text)]">{t("itemPhotos")}</h2>
-              <span className="rounded-full bg-[var(--nm-accent-soft)] px-2 py-1 text-[10px] font-bold text-[var(--nm-accent-text)]">{images.length}/3</span>
+              <h2 id="item-photos-heading" className="text-sm font-bold text-(--nm-text)">{t("itemPhotos")}</h2>
+              <span className="rounded-full bg-(--nm-accent-soft) px-2 py-1 text-[10px] font-bold text-(--nm-accent-text)">{images.length}/3</span>
             </div>
-            <p className="mt-1 text-xs text-[var(--nm-muted)]">{t("photosHint")}</p>
+            <p className="mt-1 text-xs text-(--nm-muted)">{t("photosHint")}</p>
           </div>
           {images.length > 0 && <div className="grid grid-cols-3 gap-2">
-            {images.map((image, index) => <div key={`${image.name}-${image.size}-${index}`} className="relative aspect-square overflow-hidden rounded-xl bg-[var(--nm-surface)]">
+            {images.map((image, index) => <div key={`${image.name}-${image.size}-${index}`} className="relative aspect-square overflow-hidden rounded-xl bg-(--nm-surface)">
               <img src={imageUrls[index]} alt={image.name} className="h-full w-full object-cover" />
-              <button type="button" onClick={() => { setImages((current) => current.filter((_, imageIndex) => imageIndex !== index)); setImageError(""); }} aria-label={t("removePhoto", String(index + 1))} className="absolute right-1 top-1 rounded-full bg-black/70 px-2 py-1 text-[10px] font-semibold text-white">×</button>
+              <button type="button" onClick={() => { setImages((current) => current.filter((_, imageIndex) => imageIndex !== index)); setImageError(""); }} aria-label={t("removePhoto", String(index + 1))} className="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-black/75 text-xs font-semibold text-white">×</button>
             </div>)}
           </div>}
-          {images.length < 3 && <label className="flex min-h-16 cursor-pointer items-center gap-3 rounded-xl border border-dashed border-[var(--nm-border)] bg-[var(--nm-surface-subtle)] px-3 py-2 text-sm font-semibold text-[var(--nm-text)] focus-within:outline-2 focus-within:outline-brand-500">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--nm-accent-soft)] text-[var(--nm-accent-text)]"><Icon name="image" className="h-5 w-5" /></span>
+          {images.length < 3 && <label className="flex min-h-16 cursor-pointer items-center gap-3 rounded-xl border border-dashed border-(--nm-border) bg-(--nm-surface-subtle) px-3 py-2 text-sm font-semibold text-(--nm-text) focus-within:outline-2 focus-within:outline-brand-500">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-(--nm-accent-soft) text-(--nm-accent-text)"><Icon name="image" className="h-5 w-5" /></span>
             <span className="min-w-0 flex-1">{t("addPhotos")}</span>
-            <span className="text-[10px] font-bold text-[var(--nm-accent-text)]">{t("choose")}</span>
+            <span className="text-[10px] font-bold text-(--nm-accent-text)">{t("choose")}</span>
             <input type="file" aria-label={t("addPhotos")} accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => { chooseImages(event.target.files); event.currentTarget.value = ""; }} className="sr-only" />
           </label>}
-          {(imageError || errors.images) && <p role="alert" className="text-xs text-red-500">{imageError || errors.images}</p>}
+          {(imageError || errors.images) && <p role="alert" className="text-xs text-(--nm-danger)">{imageError || errors.images}</p>}
         </SurfaceCard>
 
-        {submitError && <p role="alert" className="rounded-xl bg-red-500/10 p-3 text-sm text-red-600">{submitError}</p>}
-        {success && <p role="status" className="text-sm text-green-600">{success}</p>}
-        <button type="button" onClick={() => setShowDiscard(true)} disabled={!isDirty || publishing} className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-transparent px-3 text-xs font-semibold text-[var(--nm-secondary)] transition-colors hover:bg-[var(--nm-hover)] focus-visible:outline-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-50">
+        {submitError && <p role="alert" className="rounded-xl bg-(--nm-danger-soft) p-3 text-sm text-(--nm-danger)">{submitError}</p>}
+        {success && <p role="status" className="text-sm text-(--nm-success-text)">{success}</p>}
+        <button type="button" onClick={() => setShowDiscard(true)} disabled={!isDirty || publishing} className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-transparent px-3 text-xs font-semibold text-(--nm-secondary) transition-colors hover:bg-(--nm-hover) focus-visible:outline-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-50">
           <Icon name="trash" className="h-4 w-4" />
           {t("discardDraft")}
         </button>
-        <button type="submit" disabled={publishing} className="flex h-11 w-full items-center justify-center rounded-xl bg-[var(--nm-action)] px-4 text-sm font-semibold text-white hover:bg-[var(--nm-action-hover)] disabled:opacity-60">
+        <button type="submit" disabled={publishing} className="flex h-11 w-full items-center justify-center rounded-xl bg-(--nm-action) px-4 text-sm font-semibold text-white hover:bg-(--nm-action-hover) disabled:opacity-60">
           {publishing ? t("publishing") : t("publish")}
         </button>
       </form>
       {showDiscard && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-5" role="alertdialog" aria-modal="true" aria-labelledby="discard-item-title" aria-describedby="discard-item-message">
-        <div className="w-full max-w-[340px] rounded-2xl bg-[var(--nm-surface-raised)] p-4 text-[var(--nm-text)]">
+        <div className="w-full max-w-[340px] rounded-2xl bg-(--nm-surface-raised) p-4 text-(--nm-text)">
           <h2 id="discard-item-title" className="text-base font-bold">{t("discardDraft")}</h2>
-          <p id="discard-item-message" className="mt-2 text-sm text-[var(--nm-muted)]">{t("discardChangesConfirm")}</p>
+          <p id="discard-item-message" className="mt-2 text-sm text-(--nm-muted)">{t("discardChangesConfirm")}</p>
           <div className="mt-4 flex justify-end gap-2">
             <button type="button" onClick={() => setShowDiscard(false)} className="rounded-lg px-3 py-2 text-sm font-semibold">{t("back")}</button>
-            <button type="button" onClick={confirmDiscard} className="rounded-lg bg-[var(--nm-action)] px-3 py-2 text-sm font-semibold text-white">{t("discardDraft")}</button>
+            <button type="button" onClick={confirmDiscard} className="rounded-lg bg-(--nm-action) px-3 py-2 text-sm font-semibold text-white">{t("discardDraft")}</button>
           </div>
         </div>
       </div>}
@@ -427,54 +430,54 @@ function HouseRentalForm({ userId, t, onDirtyChange, onPublished, onBack }: {
     }
   }
 
-  const fieldClass = "h-10 w-full rounded-xl border border-[var(--nm-border)] bg-[var(--nm-surface)] px-3 text-sm text-[var(--nm-text)] outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20";
-  const labelClass = "block space-y-2 text-xs font-semibold text-[var(--nm-secondary)]";
+  const fieldClass = "h-10 w-full rounded-xl border border-(--nm-border) bg-(--nm-surface) px-3 text-sm text-(--nm-text) outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20";
+  const labelClass = "block space-y-2 text-xs font-semibold text-(--nm-secondary)";
   return (
     <>
       <div className="mb-3 flex min-w-0 items-center gap-1">
         <BackButton label={t("back")} onClick={() => isDirty ? setShowDiscard(true) : onBack()} className="-ml-2 h-9 w-9 justify-center p-0" />
-        <h2 className="min-w-0 text-base font-semibold text-[var(--nm-text)]">{t("postHouseRental")}</h2>
+        <h2 className="min-w-0 text-base font-semibold text-(--nm-text)">{t("postHouseRental")}</h2>
       </div>
       <form ref={formRef} onSubmit={(event) => void submit(event)} noValidate aria-label={t("postHouseRental")} className="space-y-3 pb-4">
         <SurfaceCard aria-labelledby="rental-details-heading" className="space-y-3 p-4">
-          <h2 id="rental-details-heading" className="mb-1 text-sm font-bold text-[var(--nm-text)]">{t("rentalDetails")}</h2>
-          <label className={labelClass}><span>{t("itemDescription")} ({t("optional")})</span><textarea maxLength={5000} rows={4} value={draft.description} onChange={(event) => updateDraft("description", event.target.value)} aria-invalid={Boolean(errors.description)} aria-describedby={errors.description ? "rental-description-error" : undefined} className={`${fieldClass} h-auto min-h-24 resize-none py-2.5`} />{errors.description && <span id="rental-description-error" className="block text-xs font-normal text-red-500">{errors.description}</span>}</label>
-          <label className={labelClass}><span>{t("rentalAddress")}</span><textarea maxLength={300} rows={2} value={draft.rentalAddress} onChange={(event) => updateDraft("rentalAddress", event.target.value)} aria-invalid={Boolean(errors.rentalAddress)} aria-describedby={errors.rentalAddress ? "rental-address-error" : undefined} className={`${fieldClass} h-auto min-h-16 resize-none py-2.5`} />{errors.rentalAddress && <span id="rental-address-error" className="block text-xs font-normal text-red-500">{errors.rentalAddress}</span>}</label>
+          <h2 id="rental-details-heading" className="mb-1 text-sm font-bold text-(--nm-text)">{t("rentalDetails")}</h2>
+          <label className={labelClass}><span>{t("itemDescription")} ({t("optional")})</span><textarea maxLength={5000} rows={4} value={draft.description} onChange={(event) => updateDraft("description", event.target.value)} aria-invalid={Boolean(errors.description)} aria-describedby={errors.description ? "rental-description-error" : undefined} className={`${fieldClass} h-auto min-h-24 resize-none py-2.5`} />{errors.description && <span id="rental-description-error" className="block text-xs font-normal text-(--nm-danger)">{errors.description}</span>}</label>
+          <label className={labelClass}><span>{t("rentalAddress")}</span><textarea maxLength={300} rows={2} value={draft.rentalAddress} onChange={(event) => updateDraft("rentalAddress", event.target.value)} aria-invalid={Boolean(errors.rentalAddress)} aria-describedby={errors.rentalAddress ? "rental-address-error" : undefined} className={`${fieldClass} h-auto min-h-16 resize-none py-2.5`} />{errors.rentalAddress && <span id="rental-address-error" className="block text-xs font-normal text-(--nm-danger)">{errors.rentalAddress}</span>}</label>
         </SurfaceCard>
         <SurfaceCard aria-labelledby="rental-price-heading" className="space-y-3 p-4">
-          <h2 id="rental-price-heading" className="text-sm font-bold text-[var(--nm-text)]">{t("price")}</h2>
+          <h2 id="rental-price-heading" className="text-sm font-bold text-(--nm-text)">{t("price")}</h2>
           <fieldset className="space-y-2"><legend className="sr-only">{t("price")}</legend>
           <div className="grid grid-cols-2 gap-2">
             {([
               { contactForPrice: false, label: t("setPrice") },
               { contactForPrice: true, label: t("contactForPrice") },
             ] as const).map((option) => (
-              <label key={option.label} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-[var(--nm-border)] bg-[var(--nm-surface)] px-3 text-sm text-[var(--nm-text)] transition-colors hover:bg-[var(--nm-hover)] has-[:checked]:border-brand-500 has-[:checked]:bg-[var(--nm-accent-soft)] has-[:checked]:text-[var(--nm-accent-text)] focus-within:ring-2 focus-within:ring-brand-500/20">
+              <label key={option.label} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-(--nm-border) bg-(--nm-surface) px-3 text-sm text-(--nm-text) transition-colors hover:bg-(--nm-hover) has-[:checked]:border-brand-500 has-[:checked]:bg-(--nm-accent-soft) has-[:checked]:text-(--nm-accent-text) focus-within:ring-2 focus-within:ring-brand-500/20">
                 <input type="radio" name={`rental-pricing-mode-${userId}`} value={option.contactForPrice ? "contact" : "set-price"} checked={draft.contactForPrice === option.contactForPrice} onChange={() => { updateDraft("contactForPrice", option.contactForPrice); if (option.contactForPrice) setErrors((current) => ({ ...current, priceAmount: "" })); }} className="h-4 w-4 shrink-0 accent-brand-500" />
                 <span className="leading-5">{option.label}</span>
               </label>
             ))}
           </div>
           {!draft.contactForPrice && <>
-            <label className={labelClass}><span>{t("monthlyPriceLabel")}</span><input type="number" min="0" max="9999999999.99" step="0.01" inputMode="decimal" value={draft.priceAmount} onChange={(event) => updateDraft("priceAmount", event.target.value)} placeholder={t("enterPrice")} aria-invalid={Boolean(errors.priceAmount)} aria-describedby={errors.priceAmount ? "rental-price-error" : undefined} className={fieldClass} />{errors.priceAmount && <span id="rental-price-error" className="block text-xs font-normal text-red-500">{errors.priceAmount}</span>}</label>
+            <label className={labelClass}><span>{t("monthlyPriceLabel")}</span><input type="number" min="0" max="9999999999.99" step="0.01" inputMode="decimal" value={draft.priceAmount} onChange={(event) => updateDraft("priceAmount", event.target.value)} placeholder={t("enterPrice")} aria-invalid={Boolean(errors.priceAmount)} aria-describedby={errors.priceAmount ? "rental-price-error" : undefined} className={fieldClass} />{errors.priceAmount && <span id="rental-price-error" className="block text-xs font-normal text-(--nm-danger)">{errors.priceAmount}</span>}</label>
           </>}
           </fieldset>
         </SurfaceCard>
-        <SurfaceCard aria-labelledby="rental-photos-heading" className="space-y-3 p-4"><div><div className="flex items-center justify-between gap-3"><h2 id="rental-photos-heading" className="text-sm font-bold text-[var(--nm-text)]">{t("itemPhotos")}</h2><span className="rounded-full bg-[var(--nm-accent-soft)] px-2 py-1 text-[10px] font-bold text-[var(--nm-accent-text)]">{images.length}/3</span></div><p className="mt-1 text-xs text-[var(--nm-muted)]">{t("photosHint")}</p></div>
-          {images.length > 0 && <div className="grid grid-cols-3 gap-2">{images.map((image, index) => <div key={`${image.name}-${image.size}-${index}`} className="relative aspect-square overflow-hidden rounded-xl bg-[var(--nm-surface)]"><img src={imageUrls[index]} alt={image.name} className="h-full w-full object-cover" /><button type="button" onClick={() => { setImages((current) => current.filter((_, imageIndex) => imageIndex !== index)); setImageError(""); }} aria-label={t("removePhoto", String(index + 1))} className="absolute right-1 top-1 rounded-full bg-black/70 px-2 py-1 text-[10px] font-semibold text-white">×</button></div>)}</div>}
-          {images.length < 3 && <label className="flex min-h-16 cursor-pointer items-center gap-3 rounded-xl border border-dashed border-[var(--nm-border)] bg-[var(--nm-surface-subtle)] px-3 py-2 text-sm font-semibold text-[var(--nm-text)] focus-within:outline-2 focus-within:outline-brand-500"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--nm-accent-soft)] text-[var(--nm-accent-text)]"><Icon name="image" className="h-5 w-5" /></span><span className="min-w-0 flex-1">{t("addPhotos")}</span><span className="text-[10px] font-bold text-[var(--nm-accent-text)]">{t("choose")}</span><input type="file" aria-label={t("addPhotos")} accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => { chooseImages(event.target.files); event.currentTarget.value = ""; }} className="sr-only" /></label>}
-          {(imageError || errors.images) && <p role="alert" className="text-xs text-red-500">{imageError || errors.images}</p>}
+        <SurfaceCard aria-labelledby="rental-photos-heading" className="space-y-3 p-4"><div><div className="flex items-center justify-between gap-3"><h2 id="rental-photos-heading" className="text-sm font-bold text-(--nm-text)">{t("itemPhotos")}</h2><span className="rounded-full bg-(--nm-accent-soft) px-2 py-1 text-[10px] font-bold text-(--nm-accent-text)">{images.length}/3</span></div><p className="mt-1 text-xs text-(--nm-muted)">{t("photosHint")}</p></div>
+          {images.length > 0 && <div className="grid grid-cols-3 gap-2">{images.map((image, index) => <div key={`${image.name}-${image.size}-${index}`} className="relative aspect-square overflow-hidden rounded-xl bg-(--nm-surface)"><img src={imageUrls[index]} alt={image.name} className="h-full w-full object-cover" /><button type="button" onClick={() => { setImages((current) => current.filter((_, imageIndex) => imageIndex !== index)); setImageError(""); }} aria-label={t("removePhoto", String(index + 1))} className="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-black/75 text-xs font-semibold text-white">×</button></div>)}</div>}
+          {images.length < 3 && <label className="flex min-h-16 cursor-pointer items-center gap-3 rounded-xl border border-dashed border-(--nm-border) bg-(--nm-surface-subtle) px-3 py-2 text-sm font-semibold text-(--nm-text) focus-within:outline-2 focus-within:outline-brand-500"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-(--nm-accent-soft) text-(--nm-accent-text)"><Icon name="image" className="h-5 w-5" /></span><span className="min-w-0 flex-1">{t("addPhotos")}</span><span className="text-[11px] font-bold text-(--nm-accent-text)">{t("choose")}</span><input type="file" aria-label={t("addPhotos")} accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => { chooseImages(event.target.files); event.currentTarget.value = ""; }} className="sr-only" /></label>}
+          {(imageError || errors.images) && <p role="alert" className="text-xs text-(--nm-danger)">{imageError || errors.images}</p>}
         </SurfaceCard>
-        {submitError && <p role="alert" className="rounded-xl bg-red-500/10 p-3 text-sm text-red-600">{submitError}</p>}
-        <button type="button" onClick={() => setShowDiscard(true)} disabled={!isDirty || publishing} className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-transparent px-3 text-xs font-semibold text-[var(--nm-secondary)] transition-colors hover:bg-[var(--nm-hover)] focus-visible:outline-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-50">
+        {submitError && <p role="alert" className="rounded-xl bg-(--nm-danger-soft) p-3 text-sm text-(--nm-danger)">{submitError}</p>}
+        <button type="button" onClick={() => setShowDiscard(true)} disabled={!isDirty || publishing} className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-transparent px-3 text-xs font-semibold text-(--nm-secondary) transition-colors hover:bg-(--nm-hover) focus-visible:outline-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-50">
           <Icon name="trash" className="h-4 w-4" />
           {t("discardDraft")}
         </button>
-        <button type="submit" disabled={publishing} className="flex h-11 w-full items-center justify-center rounded-xl bg-[var(--nm-action)] px-4 text-sm font-semibold text-white hover:bg-[var(--nm-action-hover)] disabled:opacity-60">
+        <button type="submit" disabled={publishing} className="flex h-11 w-full items-center justify-center rounded-xl bg-(--nm-action) px-4 text-sm font-semibold text-white hover:bg-(--nm-action-hover) disabled:opacity-60">
           {publishing ? t("publishing") : t("publishRental")}
         </button>
       </form>
-      {showDiscard && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-5" role="alertdialog" aria-modal="true" aria-labelledby="discard-rental-title" aria-describedby="discard-rental-message"><div className="w-full max-w-[340px] rounded-2xl bg-[var(--nm-surface-raised)] p-4 text-[var(--nm-text)]"><h2 id="discard-rental-title" className="text-base font-bold">{t("discardDraft")}</h2><p id="discard-rental-message" className="mt-2 text-sm text-[var(--nm-muted)]">{t("discardRentalConfirm")}</p><div className="mt-4 flex justify-end gap-2"><button type="button" onClick={() => setShowDiscard(false)} className="rounded-lg px-3 py-2 text-sm font-semibold">{t("back")}</button><button type="button" onClick={confirmDiscard} className="rounded-lg bg-[var(--nm-action)] px-3 py-2 text-sm font-semibold text-white">{t("discardDraft")}</button></div></div></div>}
+      {showDiscard && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-5" role="alertdialog" aria-modal="true" aria-labelledby="discard-rental-title" aria-describedby="discard-rental-message"><div className="w-full max-w-[340px] rounded-2xl bg-(--nm-surface-raised) p-4 text-(--nm-text)"><h2 id="discard-rental-title" className="text-base font-bold">{t("discardDraft")}</h2><p id="discard-rental-message" className="mt-2 text-sm text-(--nm-muted)">{t("discardRentalConfirm")}</p><div className="mt-4 flex justify-end gap-2"><button type="button" onClick={() => setShowDiscard(false)} className="rounded-lg px-3 py-2 text-sm font-semibold">{t("back")}</button><button type="button" onClick={confirmDiscard} className="rounded-lg bg-(--nm-action) px-3 py-2 text-sm font-semibold text-white">{t("discardDraft")}</button></div></div></div>}
     </>
   );
 }
@@ -513,21 +516,21 @@ export function PostPage({ theme, onThemeChange, language, onLanguageChange, t, 
   }
 
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-[390px] bg-[var(--nm-page)] px-4 pb-28 pt-0">
-      <header className="-mx-4 flex min-h-[64px] items-center justify-between gap-3 bg-[var(--nm-header)] px-5 pb-1 pt-[max(6px,env(safe-area-inset-top))]">
+    <main className="mx-auto min-h-dvh w-full max-w-[390px] bg-(--nm-page) px-4 pb-28 pt-0">
+      <header className="-mx-4 flex min-h-[64px] items-center justify-between gap-3 bg-(--nm-header) px-5 pb-1 pt-[max(6px,env(safe-area-inset-top))]">
         <PageTitle icon="plus" title={t("post")} />
         <AppearanceControls theme={theme} onThemeChange={onThemeChange} language={language} onLanguageChange={onLanguageChange} t={t} />
       </header>
       {!canPost ? (
         <SurfaceCard className="mt-4 p-4">
-          <h2 className="text-base font-semibold text-[var(--nm-text)]">{t("usernameRequiredTitle")}</h2>
-          <p className="mt-2 text-sm text-[var(--nm-secondary)]">{t(user ? "setUsernameInTelegram" : "openTelegramToPost")}</p>
+          <h2 className="text-base font-semibold text-(--nm-text)">{t("usernameRequiredTitle")}</h2>
+          <p className="mt-2 text-sm text-(--nm-secondary)">{t(user ? "setUsernameInTelegram" : "openTelegramToPost")}</p>
         </SurfaceCard>
       ) : showRules ? (
         <SurfaceCard className="mt-4 p-4" aria-labelledby="posting-rules-title">
-          <h2 id="posting-rules-title" className="text-base font-semibold text-[var(--nm-text)]">{t("postingRules")}</h2>
-          <p className="mt-2 text-sm leading-5 text-[var(--nm-secondary)]">{t("illegalListingsProhibited")}</p>
-          <button type="button" onClick={continueFromRules} className="mt-4 h-10 w-full rounded-xl bg-[var(--nm-action)] px-4 text-sm font-semibold text-white hover:bg-[var(--nm-action-hover)]">
+          <h2 id="posting-rules-title" className="text-base font-semibold text-(--nm-text)">{t("postingRules")}</h2>
+          <p className="mt-2 text-sm leading-5 text-(--nm-secondary)">{t("illegalListingsProhibited")}</p>
+          <button type="button" onClick={continueFromRules} className="mt-4 h-10 w-full rounded-xl bg-(--nm-action) px-4 text-sm font-semibold text-white hover:bg-(--nm-action-hover)">
             {t("continue")}
           </button>
         </SurfaceCard>
@@ -554,8 +557,8 @@ export function PostPage({ theme, onThemeChange, language, onLanguageChange, t, 
       ) : listingType ? (
         <SurfaceCard className="mt-4 p-4">
           <BackButton label={t("back")} onClick={() => setListingType(null)} className="-ml-2 h-9 w-9 justify-center p-0" />
-          <h2 className="mt-3 text-base font-semibold text-[var(--nm-text)]">{t(listingType === "item" ? "postItem" : "postHouseRental")}</h2>
-          <p className="mt-2 text-sm text-[var(--nm-muted)]" role="status">{t("listingFormComingNext")}</p>
+          <h2 className="mt-3 text-base font-semibold text-(--nm-text)">{t(listingType === "item" ? "postItem" : "postHouseRental")}</h2>
+          <p className="mt-2 text-sm text-(--nm-muted)" role="status">{t("listingFormComingNext")}</p>
         </SurfaceCard>
       ) : (
         <section className="mt-4 space-y-3" aria-label={t("listingType")}>
@@ -564,30 +567,30 @@ export function PostPage({ theme, onThemeChange, language, onLanguageChange, t, 
             type="button"
             aria-label={t("sellItem")}
             onClick={() => setListingType("item")}
-            className="group flex min-h-16 w-full items-center gap-3 p-3 text-left transition-colors hover:border-[var(--nm-border-strong)] hover:bg-[var(--nm-hover)] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+            className="group flex min-h-16 w-full items-center gap-3 p-3 text-left transition-colors hover:border-(--nm-border-strong) hover:bg-(--nm-hover) active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
           >
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--nm-accent-soft)] text-[var(--nm-accent-text)]">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-(--nm-accent-soft) text-(--nm-accent-text)">
               <Icon name="cube" className="h-6 w-6" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold text-[var(--nm-text)]">{t("sellItem")}</span>
+              <span className="block text-sm font-semibold text-(--nm-text)">{t("sellItem")}</span>
             </span>
-            <Icon name="chevron" className="h-5 w-5 shrink-0 text-[var(--nm-muted)] transition-transform group-hover:translate-x-0.5" />
+            <Icon name="chevron" className="h-5 w-5 shrink-0 text-(--nm-muted) transition-transform group-hover:translate-x-0.5" />
           </SurfaceCard>
           <SurfaceCard
             as="button"
             type="button"
             aria-label={t("listHouseForRent")}
             onClick={() => setListingType("house-rental")}
-            className="group flex min-h-16 w-full items-center gap-3 p-3 text-left transition-colors hover:border-[var(--nm-border-strong)] hover:bg-[var(--nm-hover)] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+            className="group flex min-h-16 w-full items-center gap-3 p-3 text-left transition-colors hover:border-(--nm-border-strong) hover:bg-(--nm-hover) active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
           >
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-[var(--nm-success)]">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-(--nm-success)">
               <Icon name="home" className="h-6 w-6" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold text-[var(--nm-text)]">{t("listHouseForRent")}</span>
+              <span className="block text-sm font-semibold text-(--nm-text)">{t("listHouseForRent")}</span>
             </span>
-            <Icon name="chevron" className="h-5 w-5 shrink-0 text-[var(--nm-muted)] transition-transform group-hover:translate-x-0.5" />
+            <Icon name="chevron" className="h-5 w-5 shrink-0 text-(--nm-muted) transition-transform group-hover:translate-x-0.5" />
           </SurfaceCard>
         </section>
       )}

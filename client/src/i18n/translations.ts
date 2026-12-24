@@ -3,6 +3,7 @@ export type Language = "en" | "am";
 const messages = {
   en: {
     searchListings: "Search listings",
+    closeSearch: "Close search",
     searchItems: "Search items",
     searchRentals: "Search rentals",
     filter: "Filter",
@@ -222,6 +223,7 @@ const messages = {
   },
   am: {
     searchListings: "ማስታወቂያዎችን ይፈልጉ",
+    closeSearch: "ፍለጋውን ዝጋ",
     searchItems: "እቃዎችን ይፈልጉ",
     searchRentals: "የኪራይ ቤቶችን ይፈልጉ",
     filter: "አጣራ",

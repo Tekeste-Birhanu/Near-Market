@@ -32,6 +32,12 @@
   --nm-action: #087567;
   --nm-action-hover: #075b51;
   --nm-success: #16a34a;
+  --nm-success-text: #15803d;
+  --nm-danger: #dc2626;
+  --nm-danger-soft: rgb(220 38 38 / 0.08);
+  --nm-danger-border: #fca5a5;
+  --nm-overlay: rgb(0 0 0 / 0.45);
+  --ease-out-ui: cubic-bezier(0.23, 1, 0.32, 1);
   color: var(--nm-text);
   background: var(--nm-bg);
   font-family: var(--font-sans);
@@ -65,6 +71,12 @@
   --nm-action: #087567;
   --nm-action-hover: #075b51;
   --nm-success: #22c55e;
+  --nm-success-text: #4ade80;
+  --nm-danger: #f87171;
+  --nm-danger-soft: rgb(248 113 113 / 0.14);
+  --nm-danger-border: rgb(248 113 113 / 0.4);
+  --nm-overlay: rgb(0 0 0 / 0.65);
+  --ease-out-ui: cubic-bezier(0.23, 1, 0.32, 1);
   color-scheme: dark;
 }
 
@@ -85,9 +97,39 @@
     animation: shimmer 1.4s ease-in-out infinite;
   }
 
+  .nm-popover {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    transition: opacity 150ms var(--ease-out-ui), transform 150ms var(--ease-out-ui);
+    @starting-style {
+      opacity: 0;
+      transform: scale(0.96) translateY(-4px);
+    }
+  }
+
+  .nm-dialog {
+    opacity: 1;
+    transform: translateY(0);
+    transition: opacity 220ms var(--ease-out-ui), transform 220ms var(--ease-out-ui);
+    @starting-style {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .animate-shimmer {
       animation: none;
+    }
+
+    .nm-popover,
+    .nm-dialog {
+      transform: none;
+      transition: opacity 120ms linear;
+      @starting-style {
+        opacity: 0;
+        transform: none;
+      }
     }
   }
 }
@@ -96,17 +138,14 @@
   html {
     min-width: 320px;
     min-height: 100%;
+    overflow-x: clip;
     background: var(--nm-bg);
-    scrollbar-width: none;
-  }
-
-  html::-webkit-scrollbar {
-    display: none;
   }
 
   body {
     min-width: 320px;
-    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: clip;
     margin: 0;
     background: var(--nm-bg);
     font-family: var(--font-sans);

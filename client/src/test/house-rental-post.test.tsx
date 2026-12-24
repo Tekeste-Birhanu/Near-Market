@@ -53,7 +53,7 @@ describe("House rental listing form", () => {
     await openRentalForm(action);
     await action.click(screen.getByRole("button", { name: "Publish house rental" }));
 
-    expect(screen.getAllByText("This field is required.")).toHaveLength(3);
+    expect(screen.getAllByText("This field is required.")).toHaveLength(2);
     expect(screen.getByText("Add at least one photo.")).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: /House address/ })).toHaveAttribute("aria-invalid", "true");
   });
@@ -73,7 +73,7 @@ describe("House rental listing form", () => {
     const action = userEvent.setup();
     renderPost(onPublished, onDirtyChange);
     await openRentalForm(action);
-    await action.type(screen.getByRole("textbox", { name: "Description" }), "Two bedrooms");
+    await action.type(screen.getByRole("textbox", { name: /Description/ }), "Two bedrooms");
     await action.type(screen.getByRole("textbox", { name: "House address" }), "Near the market, block 2");
     await action.type(screen.getByRole("spinbutton", { name: "Monthly price in ETB" }), "24000");
     await action.upload(screen.getByLabelText("Choose photos"), new File([new Uint8Array([1, 2])], "house.jpg", { type: "image/jpeg" }));
@@ -103,7 +103,7 @@ describe("House rental listing form", () => {
     const action = userEvent.setup();
     renderPost();
     await openRentalForm(action);
-    await action.type(screen.getByRole("textbox", { name: "Description" }), "Spacious house");
+    await action.type(screen.getByRole("textbox", { name: /Description/ }), "Spacious house");
     await action.type(screen.getByRole("textbox", { name: "House address" }), "Main road");
     await action.click(screen.getByRole("radio", { name: "Contact for price" }));
     await action.upload(screen.getByLabelText("Choose photos"), new File([new Uint8Array([1])], "house.webp", { type: "image/webp" }));
@@ -138,7 +138,7 @@ describe("House rental listing form", () => {
     const action = userEvent.setup();
     renderPost(onPublished);
     await openRentalForm(action);
-    await action.type(screen.getByRole("textbox", { name: "Description" }), "Works well");
+    await action.type(screen.getByRole("textbox", { name: /Description/ }), "Works well");
     await action.type(screen.getByRole("textbox", { name: "House address" }), "Main road");
     await action.type(screen.getByRole("spinbutton", { name: "Monthly price in ETB" }), "15000");
     await action.upload(screen.getByLabelText("Choose photos"), new File([new Uint8Array([1])], "home.png", { type: "image/png" }));

@@ -26,6 +26,7 @@ export interface AppDependencies {
   adminListingRepository?: AdminListingRepository;
   adminUserRepository?: AdminUserRepository;
   notifyListingSeller?: (telegramUserId: string) => Promise<void>;
+  checkDatabase?: () => Promise<unknown>;
   marketplaceWebhook?: { bot: Telegraf; secretToken: string };
   adminWebhook?: { bot: Telegraf; secretToken: string };
 }
@@ -37,6 +38,13 @@ export function createApp(
 ) {
   const app = express();
   app.disable("x-powered-by");
+  app.set("trust proxy", 1);
+  app.use((req, res, next) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    if (req.secure) res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+    next();
+  });
   app.use(express.json({ limit: "1mb" }));
   if (dependencies.marketplaceWebhook) {
     const path = "/telegram/marketplace";
@@ -73,7 +81,15 @@ export function createApp(
   app.use("/api/v1/admin/users", createAdminUsersRouter(dependencies.auth?.userRepository, dependencies.adminUserRepository));
   app.use("/api/v1/admin", createAdminRouter(dependencies.auth?.userRepository, dependencies.adminDashboardRepository));
 
-  app.get("/health", (_req, res) => {
+  app.get("/health", async (_req, res) => {
+    if (dependencies.checkDatabase) {
+      try {
+        await dependencies.checkDatabase();
+      } catch {
+        res.status(503).json({ status: "error" });
+        return;
+      }
+    }
     res.status(200).json({ status: "ok" });
   });
 

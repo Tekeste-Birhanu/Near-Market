@@ -61,6 +61,7 @@ describe("visited page mounting", () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/v1/listings?type=ITEM&limit=20", expect.anything()));
     expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/me"))).toBe(false);
 
+    await user.click(screen.getByRole("button", { name: "Search listings" }));
     const search = screen.getByRole("searchbox", { name: "Search listings" });
     await user.type(search, "phone");
     await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).includes("q=phone"))).toBe(true));

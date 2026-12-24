@@ -3,6 +3,7 @@ import express from "express";
 import request from "supertest";
 import { describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app.ts";
+import { requireActiveUser } from "../src/auth/active-user.ts";
 import { issueAccessToken, requireSession, verifyAccessToken } from "../src/auth/session-token.ts";
 import { validateTelegramInitData } from "../src/auth/telegram-init-data.ts";
 import type { AuthUserRepository } from "../src/auth/user-repository.ts";
@@ -87,6 +88,32 @@ describe("seller profile endpoints", () => {
     const response = await request(authApp(repository)).get("/api/v1/me").set("Authorization", `Bearer ${token}`);
     expect(response.status).toBe(403);
     expect(response.body.error.code).toBe("ACCOUNT_BLOCKED");
+  });
+
+  it("rechecks blocked status on every request made with a previously active session", async () => {
+    let isBlocked = false;
+    const repository = makeRepository();
+    const getUserById = vi.fn(async () => ({
+      id: userId,
+      telegramUsername: "seller_name",
+      displayName: "Seller Name",
+      phoneNumber: null,
+      isAdmin: false,
+      isBlocked,
+    }));
+    repository.getUserById = getUserById;
+    const app = express();
+    app.get("/protected", requireSession(sessionSecret, () => now), requireActiveUser(repository), (_req, res) => {
+      res.status(200).send("authorized");
+    });
+
+    expect((await request(app).get("/protected").set("Authorization", `Bearer ${token}`)).status).toBe(200);
+    isBlocked = true;
+    const blockedResponse = await request(app).get("/protected").set("Authorization", `Bearer ${token}`);
+
+    expect(blockedResponse.status).toBe(403);
+    expect(blockedResponse.body.error.code).toBe("ACCOUNT_BLOCKED");
+    expect(getUserById).toHaveBeenCalledTimes(2);
   });
 
   it("updates editable profile fields and returns the updated profile", async () => {

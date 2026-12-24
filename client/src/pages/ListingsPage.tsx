@@ -61,8 +61,10 @@ export function ListingsPage({
   onDirtyChange?: (dirty: boolean) => void;
 }) {
   const [activeTab, setActiveTab] = useState<ListingType>("ITEM");
+  const [searchOpen, setSearchOpen] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [query, setQuery] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const [category, setCategory] = useState("All categories");
   const [condition, setCondition] = useState("Any condition");
   const [price, setPrice] = useState("Any price");
@@ -79,9 +81,11 @@ export function ListingsPage({
   const [confirmDeleteOnOpen, setConfirmDeleteOnOpen] = useState(false);
   const [ownerActionMessage, setOwnerActionMessage] = useState("");
   const swipeStart = useRef<{ x: number; y: number; blocked: boolean } | null>(null);
+  const feedCacheRef = useRef<Map<string, { items: PreviewListing[]; nextCursor: string | null }>>(new Map());
 
   useEffect(() => {
     if (!newListingId) return;
+    feedCacheRef.current.clear();
     setActiveTab("ITEM");
     setViewStack([{ kind: "listing", listingId: newListingId }]);
     onNewListingOpened?.();
@@ -90,12 +94,17 @@ export function ListingsPage({
   const switchTab = (tab: ListingType) => {
     setActiveTab(tab);
     setQuery("");
+    setSearchOpen(false);
     setShowFilters(false);
     setCategory("All categories");
     setCondition("Any condition");
     setPrice("Any price");
     setAdminStatus("AVAILABLE");
   };
+
+  useEffect(() => {
+    if (searchOpen) searchInputRef.current?.focus();
+  }, [searchOpen]);
 
   const previewFeed = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase();
@@ -120,15 +129,31 @@ export function ListingsPage({
 
   useEffect(() => {
     if (previewMode) return;
+    const params = buildFeedParams(activeTab, query, category, condition, price, sort, undefined, adminMode ? adminStatus : undefined);
+    const requestUrl = `${adminMode ? "/admin/listings" : "/listings"}?${params.toString()}`;
+    const cached = feedCacheRef.current.get(requestUrl);
+    if (cached) {
+      setFeedListings(cached.items);
+      setNextCursor(cached.nextCursor);
+      setFeedError("");
+      setFeedStatus("ready");
+      return;
+    }
+
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
-      const params = buildFeedParams(activeTab, query, category, condition, price, sort, undefined, adminMode ? adminStatus : undefined);
       setFeedStatus("loading");
       setFeedError("");
       setNextCursor(null);
-      void apiRequest<ListingFeedResponse>(`${adminMode ? "/admin/listings" : "/listings"}?${params.toString()}`, { signal: controller.signal })
+      void apiRequest<ListingFeedResponse>(requestUrl, { signal: controller.signal })
         .then((response) => {
-          setFeedListings(response.items.map(toCardListing));
+          const items = response.items.map(toCardListing);
+          if (feedCacheRef.current.size >= 20) {
+            const oldestKey = feedCacheRef.current.keys().next().value;
+            if (oldestKey !== undefined) feedCacheRef.current.delete(oldestKey);
+          }
+          feedCacheRef.current.set(requestUrl, { items, nextCursor: response.nextCursor });
+          setFeedListings(items);
           setNextCursor(response.nextCursor);
           setFeedStatus("ready");
         })
@@ -146,14 +171,14 @@ export function ListingsPage({
 
   const listings = previewMode ? previewFeed : feedListings;
 
-  if (editingListingId) return <div className="mx-auto min-h-dvh w-full max-w-[390px] bg-[var(--nm-bg)] px-4 pb-28 pt-4 text-[var(--nm-text)]">
+  if (editingListingId) return <div className="mx-auto min-h-dvh w-full max-w-[390px] bg-(--nm-bg) px-4 pb-28 pt-4 text-(--nm-text) md:max-w-3xl">
     <ListingEditor
       key={editingListingId}
       listingId={editingListingId}
       t={t}
       onDirtyChange={onDirtyChange}
       onBack={() => { setEditingListingId(null); onDirtyChange(false); }}
-      onSaved={() => { setEditingListingId(null); onDirtyChange(false); setRetryKey((value) => value + 1); }}
+      onSaved={() => { feedCacheRef.current.clear(); setEditingListingId(null); onDirtyChange(false); setRetryKey((value) => value + 1); }}
     />
   </div>;
 
@@ -161,6 +186,7 @@ export function ListingsPage({
 
   const refreshFeed = () => {
     if (feedStatus === "loading") return;
+    feedCacheRef.current.clear();
     setFeedError("");
     setFeedStatus("loading");
     setNextCursor(null);
@@ -200,49 +226,71 @@ export function ListingsPage({
 
   return (
     <>
-    <div aria-hidden={activeView ? true : undefined} className="flex min-h-dvh flex-col bg-[var(--nm-page)] text-[var(--nm-text)]">
-      <header className="flex min-h-[64px] w-full items-center justify-between gap-3 bg-[var(--nm-header)] px-5 pb-1 pt-[max(6px,env(safe-area-inset-top))]">
-        <div className="flex w-full items-center justify-between gap-3">
-          {adminMode
-            ? <PageTitle icon="list" title={t("listings")} />
-            : <div className="flex min-w-0 items-center gap-2.5">
+    <div aria-hidden={activeView ? true : undefined} className="flex min-h-dvh flex-col bg-(--nm-page) text-(--nm-text)">
+      <header className="flex min-h-[64px] w-full items-center justify-between gap-3 bg-(--nm-header) px-5 pb-1 pt-[max(6px,env(safe-area-inset-top))]">
+        <div className="flex w-full items-center justify-between gap-2">
+          {searchOpen ? (
+            <div className="flex min-w-0 flex-1 items-center gap-1.5">
+              <label className="relative min-w-0 flex-1">
+                <span className="sr-only">{t("searchListings")}</span>
+                <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-(--nm-muted)" />
+                <input
+                  ref={searchInputRef}
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") {
+                      setQuery("");
+                      setSearchOpen(false);
+                    }
+                  }}
+                  placeholder={activeTab === "ITEM" ? t("searchItems") : t("searchRentals")}
+                  type="search"
+                  className="h-9 w-full rounded-xl border border-(--nm-border) bg-(--nm-surface) pl-9 pr-3 text-sm text-(--nm-text) outline-none placeholder:text-(--nm-muted) focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setSearchOpen(false);
+                }}
+                aria-label={t("closeSearch")}
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-(--nm-border) bg-(--nm-surface) text-(--nm-muted) transition-colors [@media(hover:hover)]:hover:bg-(--nm-hover) [@media(hover:hover)]:hover:text-(--nm-text) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+              >
+                <Icon name="close" className="h-4 w-4" />
+              </button>
+            </div>
+          ) : adminMode ? (
+            <PageTitle icon="list" title={t("listings")} />
+          ) : (
+            <div className="flex min-w-0 items-center gap-2.5">
               <BrandMark size="lg" />
               <div className="min-w-0">
                 <h1 className="truncate text-xl font-bold leading-6 tracking-tight">Near Market</h1>
               </div>
-            </div>}
-          <AppearanceControls theme={theme} onThemeChange={onThemeChange} language={language} onLanguageChange={onLanguageChange} t={t} />
+            </div>
+          )}
+          <div className="flex shrink-0 items-center gap-1.5">
+            {!searchOpen && (
+              <button
+                type="button"
+                onClick={() => setSearchOpen(true)}
+                aria-label={t("searchListings")}
+                aria-expanded={searchOpen}
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-(--nm-border) bg-(--nm-surface) text-(--nm-text) transition-colors hover:bg-(--nm-hover) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+              >
+                <Icon name="search" className="h-4 w-4" />
+              </button>
+            )}
+            <AppearanceControls theme={theme} onThemeChange={onThemeChange} language={language} onLanguageChange={onLanguageChange} t={t} />
+          </div>
         </div>
       </header>
 
-      <section aria-label={t("listingType")} className="w-full px-4 pb-0 pt-4">
-        <div className="mx-auto w-full max-w-[390px]">
-          <div className="flex gap-2">
-            <label className="relative min-w-0 flex-1">
-              <span className="sr-only">{t("searchListings")}</span>
-              <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[var(--nm-muted)]" />
-              <input
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder={activeTab === "ITEM" ? t("searchItems") : t("searchRentals")}
-                type="search"
-                className="h-11 w-full rounded-[14px] border border-[var(--nm-border)] bg-[var(--nm-surface)] pl-11 pr-3 text-sm text-[var(--nm-text)] outline-none placeholder:text-[var(--nm-muted)] focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
-              />
-            </label>
-            <button
-              type="button"
-              onClick={() => setShowFilters((visible) => !visible)}
-              aria-expanded={showFilters}
-              aria-controls="listing-filters"
-              className={`relative flex h-11 items-center justify-center gap-2 rounded-[14px] border px-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 max-[360px]:w-11 max-[360px]:px-0 ${showFilters ? "border-brand-200 bg-[var(--nm-accent-soft)] text-brand-700" : "border-[var(--nm-border)] bg-[var(--nm-surface)] text-[var(--nm-text)]"}`}
-            >
-              <Icon name="filter" className="h-[19px] w-[19px] shrink-0" />
-              <span className="max-[360px]:hidden">{t("filter")}</span>
-              {hasActiveFilters && <span aria-hidden="true" className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-brand-500 ring-2 ring-[var(--nm-surface)]" />}
-            </button>
-          </div>
-
-          <nav role="tablist" aria-label={t("listingType")} className="mx-auto mt-1.5 flex w-full max-w-[390px] border-b border-[var(--nm-divider)]">
+      <section aria-label={t("listingType")} className="w-full px-4 pb-0 pt-1">
+        <div className="mx-auto w-full max-w-[390px] md:max-w-3xl">
+          <nav role="tablist" aria-label={t("listingType")} className="mx-auto flex w-full border-b border-(--nm-divider)">
             {(["ITEM", "HOUSE_RENTAL"] as const).map((tab) => (
               <button
                 type="button"
@@ -250,7 +298,7 @@ export function ListingsPage({
                 role="tab"
                 onClick={() => switchTab(tab)}
                 aria-selected={activeTab === tab}
-                className={`relative flex h-10 flex-1 items-center justify-center text-[13.5px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-500 ${activeTab === tab ? "text-brand-500" : "text-[var(--nm-muted)]"}`}
+                className={`relative flex h-10 flex-1 items-center justify-center text-[13.5px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-500 ${activeTab === tab ? "text-brand-500" : "text-(--nm-muted)"}`}
               >
                 {tab === "ITEM" ? t("items") : t("houseRentals")}
                 {activeTab === tab && <span aria-hidden="true" className="absolute inset-x-0 bottom-[-1px] h-0.5 bg-brand-500" />}
@@ -261,7 +309,7 @@ export function ListingsPage({
       </section>
 
       <main
-        className="mx-auto w-full max-w-[390px] flex-1 touch-pan-y px-4 pb-28 pt-3"
+        className="mx-auto w-full max-w-[390px] flex-1 touch-pan-y px-4 pb-28 pt-3 md:max-w-3xl"
         onTouchStart={(event) => {
           const touch = event.touches[0];
           if (!touch) return;
@@ -287,17 +335,17 @@ export function ListingsPage({
         {showFilters && (
           <SurfaceCard id="listing-filters" aria-label={t("filters")} className="mb-4 p-3">
             <div className="mb-2.5 flex items-center justify-between">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--nm-muted)]">{t("filters")}</h2>
+              <h2 className="text-xs font-bold uppercase tracking-wider text-(--nm-muted)">{t("filters")}</h2>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={clearFilters}
                   disabled={!hasActiveFilters}
-                  className="rounded px-1 py-1 text-xs font-semibold text-brand-500 hover:bg-[var(--nm-hover)] disabled:cursor-default disabled:text-[var(--nm-muted)] disabled:opacity-60"
+                  className="rounded px-1 py-1 text-xs font-semibold text-brand-500 hover:bg-(--nm-hover) disabled:cursor-default disabled:text-(--nm-muted) disabled:opacity-60"
                 >
                   {t("clearFilters")}
                 </button>
-                <button type="button" onClick={() => setShowFilters(false)} className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--nm-muted)] hover:bg-[var(--nm-hover)]" aria-label={t("closeFilters")}><Icon name="close" className="h-4 w-4" /></button>
+                <button type="button" onClick={() => setShowFilters(false)} className="flex h-7 w-7 items-center justify-center rounded-full text-(--nm-muted) hover:bg-(--nm-hover)" aria-label={t("closeFilters")}><Icon name="close" className="h-4 w-4" /></button>
               </div>
             </div>
             <div className={`grid gap-2 ${activeTab === "ITEM" && adminMode ? "grid-cols-2" : activeTab === "ITEM" ? "grid-cols-3" : "grid-cols-1"}`}>
@@ -352,10 +400,21 @@ export function ListingsPage({
             </div>
           </SurfaceCard>
         )}
-        <div className="mb-[10px] flex items-center justify-between">
-          <p className="text-[12.5px] text-[var(--nm-secondary)]">{listings.length} {t(listings.length === 1 ? "listing" : "listingCountPlural")}</p>
+        <div className="mb-[10px] flex items-center justify-between gap-2">
+          <p className="tabular-nums text-[12.5px] text-(--nm-secondary)">{listings.length} {t(listings.length === 1 ? "listing" : "listingCountPlural")}</p>
           <div className="flex items-center gap-1">
             {!previewMode && <RefreshButton onClick={refreshFeed} refreshing={feedStatus === "loading"} label="refreshListings" t={t} />}
+            <button
+              type="button"
+              onClick={() => setShowFilters((visible) => !visible)}
+              aria-expanded={showFilters}
+              aria-controls="listing-filters"
+              className={`relative flex h-8 items-center justify-center gap-1 rounded-lg px-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${showFilters ? "bg-(--nm-accent-soft) text-brand-700" : "text-(--nm-secondary) hover:bg-(--nm-hover) hover:text-(--nm-text)"}`}
+            >
+              <Icon name="filter" className="h-3.5 w-3.5 shrink-0" />
+              <span>{t("filter")}</span>
+              {hasActiveFilters && <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-brand-500" />}
+            </button>
             <FilterDropdown
               label={t("sortBy")}
               value={sort}
@@ -369,18 +428,19 @@ export function ListingsPage({
           </div>
         </div>
         {feedStatus === "loading" && !previewMode && feedListings.length === 0 ? (
-          <div className="grid gap-2" role="status" aria-label={t("loadingListings")}>
+          <div className="grid gap-2 md:grid-cols-2" role="status" aria-label={t("loadingListings")}>
             <ListingCardSkeleton />
             <ListingCardSkeleton />
             <ListingCardSkeleton />
           </div>
         ) : feedStatus === "error" && !previewMode && feedListings.length === 0 ? (
           <div className="flex flex-col items-center gap-3 py-8 text-center">
-            <p role="alert" className="text-sm text-[var(--nm-muted)]">{feedError || t("feedLoadFailed")}</p>
+            <p role="alert" className="text-sm text-(--nm-muted)">{feedError || t("feedLoadFailed")}</p>
+            <button type="button" onClick={refreshFeed} className="rounded-lg bg-(--nm-action) px-4 py-2 text-xs font-bold text-white transition-colors [@media(hover:hover)]:hover:bg-(--nm-action-hover)">{t("retry")}</button>
           </div>
         ) : listings.length ? (
-          <div className="grid gap-2">
-            {feedStatus === "error" && !previewMode && <p role="alert" className="text-sm text-[var(--nm-muted)]">{feedError || t("feedLoadFailed")}</p>}
+          <div className="grid gap-2 md:grid-cols-2">
+            {feedStatus === "error" && !previewMode && <p role="alert" className="text-sm text-(--nm-muted)">{feedError || t("feedLoadFailed")}</p>}
             {listings.map((listing) => <ListingCard
               key={listing.id}
               listing={listing}
@@ -391,6 +451,7 @@ export function ListingsPage({
               onEdit={(ownedListing) => setEditingListingId(ownedListing.id)}
               onStatusChange={(ownedListing) => {
                 void updateListingStatus(ownedListing.id, ownedListing.type === "ITEM" ? "SOLD" : "UNAVAILABLE").then(() => {
+                  feedCacheRef.current.clear();
                   setFeedListings((current) => current.filter((item) => item.id !== ownedListing.id));
                   setOwnerActionMessage(t("statusUpdated"));
                 }).catch(() => setOwnerActionMessage(t("statusUpdateFailed")));
@@ -407,13 +468,13 @@ export function ListingsPage({
           </div>
         ) : (
           <div className="flex min-h-[170px] flex-col items-center justify-center px-6 py-7 text-center">
-            <Icon name={activeTab === "ITEM" ? "search" : "home"} className="mb-3 h-[30px] w-[30px] text-[var(--nm-muted)]" />
-            <p className="text-sm font-bold text-[var(--nm-text)]">{t("noListingsFound")}</p>
-            <p className="mt-1 text-xs text-[var(--nm-muted)]">{t("changeSearchOrFilters")}</p>
-            <button type="button" onClick={onPost} className="mt-4 rounded-lg bg-[var(--nm-action)] px-4 py-2 text-xs font-bold text-white">{t("post")}</button>
+            <Icon name={activeTab === "ITEM" ? "search" : "home"} className="mb-3 h-[30px] w-[30px] text-(--nm-muted)" />
+            <p className="text-sm font-bold text-(--nm-text)">{t("noListingsFound")}</p>
+            <p className="mt-1 text-xs text-(--nm-muted)">{t("changeSearchOrFilters")}</p>
+            <button type="button" onClick={onPost} className="mt-4 rounded-lg bg-(--nm-action) px-4 py-2 text-xs font-bold text-white">{t("post")}</button>
           </div>
         )}
-        {ownerActionMessage && <p role={ownerActionMessage === t("statusUpdateFailed") ? "alert" : "status"} className="mt-3 text-center text-xs text-[var(--nm-secondary)]">{ownerActionMessage}</p>}
+        {ownerActionMessage && <p role={ownerActionMessage === t("statusUpdateFailed") ? "alert" : "status"} className="mt-3 text-center text-xs text-(--nm-secondary)">{ownerActionMessage}</p>}
       </main>
 
       {selectedListing && <ListingDetailsDialog
@@ -444,8 +505,8 @@ export function ListingsPage({
         currentUserId={currentUserId}
         confirmDeleteOnOpen={confirmDeleteOnOpen}
         onEditListing={(listingId) => { setViewStack([]); setEditingListingId(listingId); }}
-        onOwnerChanged={() => setRetryKey((key) => key + 1)}
-        onListingRemoved={() => { setViewStack([]); setConfirmDeleteOnOpen(false); setRetryKey((key) => key + 1); }}
+        onOwnerChanged={() => { feedCacheRef.current.clear(); setRetryKey((key) => key + 1); }}
+        onListingRemoved={() => { feedCacheRef.current.clear(); setViewStack([]); setConfirmDeleteOnOpen(false); setRetryKey((key) => key + 1); }}
         onSeller={(sellerId) => setViewStack((stack) => [...stack, { kind: "seller", sellerId }])}
         onListing={(listingId) => setViewStack((stack) => [...stack, { kind: "listing", listingId }])}
       />}

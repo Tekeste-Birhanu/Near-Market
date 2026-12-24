@@ -3,7 +3,10 @@ import multer from "multer";
 import sharp from "sharp";
 import { serializeListingSummary, type ListingCategory, type ListingCondition, type ListingFeedRecord, type ListingFeedType } from "./feed-route.ts";
 
+sharp.concurrency(1);
+
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const TARGET_IMAGE_BYTES = 250_000;
 const MAX_IMAGE_PIXELS = 25_000_000;
 const ALLOWED_IMAGE_FORMATS = new Set(["jpeg", "png", "webp"]);
 const COMMON_FIELDS = ["type", "description", "priceAmount"];
@@ -107,25 +110,27 @@ export async function compressListingImage(input: Buffer): Promise<ListingCreate
     ) return undefined;
 
     const encodings = [
-      { size: 1600, quality: 82 },
-      { size: 1600, quality: 72 },
-      { size: 1600, quality: 62 },
-      { size: 1600, quality: 52 },
-      { size: 1280, quality: 48 },
-      { size: 1024, quality: 42 },
-      { size: 800, quality: 36 },
+      { size: 1200, quality: 75 },
+      { size: 1200, quality: 62 },
+      { size: 1024, quality: 52 },
+      { size: 900, quality: 44 },
+      { size: 720, quality: 36 },
     ];
+    let fallback: Buffer | undefined;
     for (const { size, quality } of encodings) {
       const result = await sharp(input, { limitInputPixels: MAX_IMAGE_PIXELS, failOn: "warning" })
         .rotate()
         .resize({ width: size, height: size, fit: "inside", withoutEnlargement: true })
         .webp({ quality, effort: 4 })
         .toBuffer();
-      if (result.byteLength > 0 && result.byteLength <= MAX_IMAGE_BYTES) {
+      if (result.byteLength > 0 && result.byteLength <= TARGET_IMAGE_BYTES) {
         return { mimeType: "image/webp", imageBytes: result };
       }
+      if (!fallback && result.byteLength > 0 && result.byteLength <= MAX_IMAGE_BYTES) {
+        fallback = result;
+      }
     }
-    return undefined;
+    return fallback ? { mimeType: "image/webp", imageBytes: fallback } : undefined;
   } catch {
     return undefined;
   }

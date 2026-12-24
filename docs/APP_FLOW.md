@@ -4,7 +4,7 @@
 
 Describe how buyers, sellers, and admins move through Near Market. Product requirements are in `PRD.md`; visual guidance is in `DESIGN.md`.
 
-Admin journeys and screens below describe M3 (T20–T26). Admin provisioning, Dashboard, listing review/removal, the admin bot launch, and user management are implemented. Database migration verification is tracked in `TASKS.md`.
+Admin journeys and screens below describe M3 (T20–T26). Admin provisioning, Dashboard, listing review/removal, admin bot launch support, and user management are implemented. The blocked-user migration was applied and verified against a clean database; configured Telegram launch and live deployment checks remain open in `TASKS.md`.
 
 ## 2. Navigation map
 

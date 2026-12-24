@@ -115,12 +115,21 @@ export function createListingReadRouter(repository?: ListingReadRepository) {
       return;
     }
 
+    if (image.status === "AVAILABLE") {
+      const etag = `W/"${listingId}-${imageId}-${image.imageBytes.byteLength}"`;
+      res.set("ETag", etag);
+      if (req.headers["if-none-match"] === etag) {
+        res.status(304).set("Cache-Control", "private, max-age=86400, immutable").end();
+        return;
+      }
+    }
+
     res
       .status(200)
       .set("Content-Type", image.mimeType)
       .set("Content-Length", String(image.imageBytes.byteLength))
       .set("X-Content-Type-Options", "nosniff")
-      .set("Cache-Control", image.status === "AVAILABLE" ? "public, max-age=300" : "private, no-store")
+      .set("Cache-Control", image.status === "AVAILABLE" ? "private, max-age=86400, immutable" : "private, no-store")
       .send(Buffer.from(image.imageBytes));
   });
 

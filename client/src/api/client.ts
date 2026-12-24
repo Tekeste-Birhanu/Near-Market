@@ -1,6 +1,23 @@
 import { clearStoredSession, readStoredSession } from "../auth/session";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, "") || "/api/v1";
+const REQUEST_TIMEOUT_MS = 15_000;
+
+function fetchWithTimeout(input: string, init: RequestInit): Promise<Response> {
+  const controller = new AbortController();
+  const externalSignal = init.signal;
+  if (externalSignal?.aborted) {
+    controller.abort(externalSignal.reason);
+  }
+  const onAbort = () => controller.abort(externalSignal?.reason);
+  externalSignal?.addEventListener("abort", onAbort, { once: true });
+  const timeoutId = window.setTimeout(() => controller.abort(new Error("Request timed out")), REQUEST_TIMEOUT_MS);
+
+  return fetch(input, { ...init, signal: controller.signal }).finally(() => {
+    window.clearTimeout(timeoutId);
+    externalSignal?.removeEventListener("abort", onAbort);
+  });
+}
 
 export class ApiError extends Error {
   constructor(
@@ -30,7 +47,7 @@ export async function apiRequest<T>(
 
   let response: Response;
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, { ...init, headers });
+    response = await fetchWithTimeout(`${API_BASE_URL}${path}`, { ...init, headers });
   } catch {
     throw new ApiError("Could not reach Near Market. Check your connection and try again.", 0);
   }
@@ -63,7 +80,7 @@ export async function apiImageRequest(path: string): Promise<Blob> {
 
   let response: Response;
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
+    response = await fetchWithTimeout(`${API_BASE_URL}${path}`, {
       headers: { Authorization: `Bearer ${session.accessToken}` },
     });
   } catch {

@@ -13,7 +13,8 @@ export function requireActiveUser(userRepository?: AuthUserRepository): RequestH
       res.status(503).json({ error: { code: "AUTHENTICATION_UNAVAILABLE", message: "Authentication is not configured." } });
       return;
     }
-    const user = await userRepository.getUserById(res.locals.authenticatedUserId as string);
+    const userId = res.locals.authenticatedUserId as string;
+    const user = await userRepository.getUserById(userId);
     if (!user) {
       res.status(401).json({ error: { code: "UNAUTHORIZED", message: "A valid user session is required." } });
       return;

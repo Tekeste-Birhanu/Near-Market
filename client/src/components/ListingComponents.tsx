@@ -74,7 +74,7 @@ export function ListingImage({ url, alt, className, t }: {
 
   return source
     ? <img ref={imgRef} src={source} alt={alt} className={className} loading="lazy" />
-    : <div ref={placeholderRef} role="img" aria-label={t("imageUnavailable")} className={`${className} animate-shimmer bg-[var(--nm-hover)]`} />;
+    : <div ref={placeholderRef} role="img" aria-label={t("imageUnavailable")} className={`${className} animate-shimmer bg-(--nm-hover)`} />;
 }
 
 export function FilterDropdown({
@@ -129,7 +129,7 @@ export function FilterDropdown({
 
   return (
     <div ref={rootRef} className="relative min-w-0">
-      <span id={`${id}-label`} className={`${variant === "sort" ? "sr-only" : `block font-semibold ${variant === "form" ? "text-xs text-[var(--nm-secondary)]" : "mb-1 text-[10px] font-medium text-[var(--nm-muted)]"}`}`}>{label}</span>
+      <span id={`${id}-label`} className={`${variant === "sort" ? "sr-only" : `block font-semibold ${variant === "form" ? "text-xs text-(--nm-secondary)" : "mb-1 text-[11px] font-medium text-(--nm-muted)"}`}`}>{label}</span>
       <button
         ref={triggerRef}
         type="button"
@@ -147,7 +147,7 @@ export function FilterDropdown({
             openAt(selectedIndex);
           }
         }}
-        className={`flex min-w-0 items-center justify-between gap-1.5 text-left text-[var(--nm-text)] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand-500/30 ${variant === "form" ? "mt-2 h-10 w-full rounded-xl border border-[var(--nm-border)] bg-[var(--nm-surface)] px-3 text-sm font-normal hover:bg-[var(--nm-hover)] focus-visible:border-brand-500" : variant === "sort" ? "h-8 w-auto rounded-md border border-transparent bg-transparent pl-2 text-[12.5px] font-semibold text-[var(--nm-secondary)] hover:bg-[var(--nm-hover)] focus-visible:border-brand-500" : "h-9 w-full rounded-lg border border-[var(--nm-border)] bg-[var(--nm-surface-subtle)] px-2 text-[11px] font-medium hover:bg-[var(--nm-hover)] focus-visible:border-brand-500"} ${invalid ? "border-red-500" : ""}`}
+        className={`flex min-w-0 items-center justify-between gap-1.5 text-left text-(--nm-text) outline-none transition-colors focus-visible:ring-2 focus-visible:ring-brand-500/30 ${variant === "form" ? "mt-2 h-10 w-full rounded-xl border border-(--nm-border) bg-(--nm-surface) px-3 text-sm font-normal [@media(hover:hover)]:hover:bg-(--nm-hover) focus-visible:border-brand-500" : variant === "sort" ? "h-8 w-auto rounded-md border border-transparent bg-transparent pl-2 text-[12.5px] font-semibold text-(--nm-secondary) [@media(hover:hover)]:hover:bg-(--nm-hover) focus-visible:border-brand-500" : "h-9 w-full rounded-lg border border-(--nm-border) bg-(--nm-surface-subtle) px-2 text-[11px] font-medium [@media(hover:hover)]:hover:bg-(--nm-hover) focus-visible:border-brand-500"} ${invalid ? "border-(--nm-danger)" : ""}`}
       >
         <span id={`${id}-value`} className="truncate">{selectedOption.label}</span>
         <Icon name="chevron" className={`h-4 w-4 shrink-0 transition-transform ${open ? "-rotate-90" : "rotate-90"}`} />
@@ -157,7 +157,7 @@ export function FilterDropdown({
           id={`${id}-options`}
           role="listbox"
           aria-labelledby={`${id}-label`}
-          className={`absolute ${variant === "sort" ? "right-0" : "left-0"} top-full z-30 mt-1 max-h-52 w-max min-w-full max-w-[calc(100vw-48px)] overflow-y-auto rounded-lg border border-[var(--nm-border)] bg-[var(--nm-surface-raised)] p-1 shadow-lg`}
+          className={`nm-popover absolute ${variant === "sort" ? "right-0 origin-top-right" : "left-0 origin-top-left"} top-full z-30 mt-1 max-h-52 w-max min-w-full max-w-[calc(100vw-48px)] overflow-y-auto rounded-lg border border-(--nm-border) bg-(--nm-surface-raised) p-1 shadow-lg`}
         >
           {options.map((option, index) => (
             <button
@@ -189,7 +189,7 @@ export function FilterDropdown({
                   closeAndFocusTrigger();
                 }
               }}
-              className={`block w-full truncate rounded-md px-2.5 py-2 text-left ${variant === "form" ? "text-sm" : "text-[11px]"} font-medium text-[var(--nm-text)] outline-none hover:bg-[var(--nm-hover)] focus-visible:bg-[var(--nm-hover)] ${option.value === value ? "bg-[var(--nm-accent-soft)] text-[var(--nm-accent-text)]" : ""}`}
+              className={`block w-full truncate rounded-md px-2.5 py-2 text-left ${variant === "form" ? "text-sm" : "text-[11px]"} font-medium text-(--nm-text) outline-none hover:bg-(--nm-hover) focus-visible:bg-(--nm-hover) ${option.value === value ? "bg-(--nm-accent-soft) text-(--nm-accent-text)" : ""}`}
             >
               {option.label}
             </button>
@@ -242,42 +242,42 @@ export function ListingCard({
   const title = listing.type === "ITEM" ? listing.title : t("houseRental");
 
   return (
-    <SurfaceCard as="article" className="relative flex h-[124px] min-w-0 gap-2.5 overflow-visible p-2 transition-colors hover:border-[color-mix(in_srgb,var(--nm-text)_24%,transparent)]">
+    <SurfaceCard as="article" className="relative flex min-h-[124px] min-w-0 gap-2.5 overflow-visible p-2 transition-colors [@media(hover:hover)]:hover:border-[color-mix(in_srgb,var(--nm-text)_24%,transparent)]">
       <ListingImage url={listing.image} alt={listing.title} className="aspect-square w-[31%] shrink-0 self-center rounded-[10px] object-cover" t={t} />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col py-0.5 pr-0.5">
         <div className="min-h-0 min-w-0">
           <div className="flex min-w-0 items-start gap-1.5">
-            <h3 className="line-clamp-2 min-w-0 flex-1 text-[13px] font-bold leading-[17px] tracking-tight text-[var(--nm-text)]">{title}</h3>
-            {listing.type === "ITEM" && <span className="mt-px shrink-0 rounded-full bg-[var(--nm-accent-soft)] px-2 py-1 text-[9.5px] font-bold leading-3 text-[var(--nm-accent-text)]">{badge}</span>}
-            {owner && <div ref={menuRef} className="relative -mr-1 -mt-1 shrink-0">
-              <button type="button" aria-label={t("listingActions")} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--nm-muted)] hover:bg-[var(--nm-hover)] focus-visible:outline-2 focus-visible:outline-brand-500"><Icon name="more" className="h-5 w-5" /></button>
-              {menuOpen && <div role="menu" className="absolute right-0 top-8 z-20 min-w-32 rounded-xl border border-[var(--nm-border)] bg-[var(--nm-surface-raised)] p-1 shadow-lg">
-                <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); onEdit?.(listing); }} className="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-[var(--nm-text)] hover:bg-[var(--nm-hover)]">{t("editListing")}</button>
-                <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); onStatusChange?.(listing); }} className="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-[var(--nm-text)] hover:bg-[var(--nm-hover)]">{t(listing.status && listing.status !== "AVAILABLE" ? "markAvailable" : listing.type === "ITEM" ? "markSold" : "markUnavailable")}</button>
-                <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); onDelete?.(listing); }} className="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-red-600 hover:bg-[var(--nm-hover)]">{t("deleteListing")}</button>
+            <h3 className="line-clamp-2 min-w-0 flex-1 text-[13px] font-bold leading-[17px] tracking-tight text-(--nm-text)">{title}</h3>
+            {listing.type === "ITEM" && <span className="mt-px shrink-0 rounded-full bg-(--nm-accent-soft) px-2 py-0.5 text-[11px] font-bold leading-4 text-(--nm-accent-text)">{badge}</span>}
+            {owner && <div ref={menuRef} className="relative -mr-1.5 -mt-1.5 shrink-0">
+              <button type="button" aria-label={t("listingActions")} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} className="flex h-10 w-10 items-center justify-center rounded-full text-(--nm-muted) [@media(hover:hover)]:hover:bg-(--nm-hover) focus-visible:outline-2 focus-visible:outline-brand-500"><Icon name="more" className="h-5 w-5" /></button>
+              {menuOpen && <div role="menu" className="nm-popover absolute right-0 top-10 z-20 min-w-32 origin-top-right rounded-xl border border-(--nm-border) bg-(--nm-surface-raised) p-1 shadow-lg">
+                <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); onEdit?.(listing); }} className="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-(--nm-text) [@media(hover:hover)]:hover:bg-(--nm-hover)">{t("editListing")}</button>
+                <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); onStatusChange?.(listing); }} className="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-(--nm-text) [@media(hover:hover)]:hover:bg-(--nm-hover)">{t(listing.status && listing.status !== "AVAILABLE" ? "markAvailable" : listing.type === "ITEM" ? "markSold" : "markUnavailable")}</button>
+                <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); onDelete?.(listing); }} className="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-(--nm-danger) [@media(hover:hover)]:hover:bg-(--nm-hover)">{t("deleteListing")}</button>
               </div>}
             </div>}
           </div>
           <div className="mt-1 flex min-w-0 items-baseline justify-between gap-1">
-            <p className="flex min-w-0 items-baseline gap-1 whitespace-nowrap text-[15px] font-extrabold leading-[19px] tracking-tight text-[var(--nm-text)]">
+            <p className="flex min-w-0 items-baseline gap-1 whitespace-nowrap tabular-nums text-[15px] font-extrabold leading-[19px] tracking-tight text-(--nm-text)">
               {listing.price === null ? t("contactForPrice") : `ETB ${listing.price.toLocaleString("en-ET")}`}
-              {listing.type === "HOUSE_RENTAL" && <span className="text-[10px] font-medium text-[var(--nm-muted)]">{t("month")}</span>}
+              {listing.type === "HOUSE_RENTAL" && <span className="text-[11px] font-medium text-(--nm-muted)">{t("month")}</span>}
             </p>
-            {(adminMode || owner) && listing.status && <span className="shrink-0 text-[9px] font-semibold text-[var(--nm-muted)]">{t(listing.status === "SOLD" ? "sold" : listing.status === "UNAVAILABLE" ? "unavailable" : "available")}</span>}
+            {(adminMode || owner) && listing.status && <span className="shrink-0 text-[11px] font-semibold text-(--nm-muted)">{t(listing.status === "SOLD" ? "sold" : listing.status === "UNAVAILABLE" ? "unavailable" : "available")}</span>}
           </div>
-          {listing.type === "HOUSE_RENTAL" && <p className="mt-0.5 truncate text-[11px] leading-3.5 text-[var(--nm-secondary)]">{listing.address}</p>}
+          {listing.type === "HOUSE_RENTAL" && <p className="mt-0.5 truncate text-[11px] leading-3.5 text-(--nm-secondary)">{listing.address}</p>}
         </div>
         <div className="mt-auto flex shrink-0 gap-[7px] pt-1">
           {!owner && (listing.sellerUsername ? (
-            <a href={`https://t.me/${encodeURIComponent(listing.sellerUsername.replace(/^@/, ""))}`} target="_blank" rel="noopener noreferrer" className="flex h-[34px] w-fit max-w-full min-w-0 flex-none items-center justify-center gap-1 whitespace-nowrap rounded-[10px] bg-[var(--nm-action)] px-2 text-[11px] font-bold text-white transition-colors hover:bg-[var(--nm-action-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 active:scale-[0.98] active:bg-[var(--nm-action-hover)]">
+            <a href={`https://t.me/${encodeURIComponent(listing.sellerUsername.replace(/^@/, ""))}`} target="_blank" rel="noopener noreferrer" className="flex h-[34px] w-fit max-w-full min-w-0 flex-none items-center justify-center gap-1 whitespace-nowrap rounded-[10px] bg-(--nm-action) px-2.5 text-[11px] font-bold text-white transition-[color,background-color,transform] duration-150 ease-(--ease-out-ui) [@media(hover:hover)]:hover:bg-(--nm-action-hover) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 active:scale-[0.98] motion-reduce:active:scale-100 active:bg-(--nm-action-hover)">
               <Icon name="send" className="h-3.5 w-3.5" />{t("contact")}
             </a>
           ) : (
-            <button type="button" disabled className="flex h-[34px] w-fit max-w-full min-w-0 flex-none items-center justify-center gap-1 whitespace-nowrap rounded-[10px] bg-[var(--nm-action)] px-2 text-[11px] font-bold text-white opacity-50" aria-label={t("sellerContactUnavailable")}>
+            <button type="button" disabled className="flex h-[34px] w-fit max-w-full min-w-0 flex-none items-center justify-center gap-1 whitespace-nowrap rounded-[10px] bg-(--nm-action) px-2.5 text-[11px] font-bold text-white opacity-50" aria-label={t("sellerContactUnavailable")}>
               <Icon name="send" className="h-3.5 w-3.5" />{t("contact")}
             </button>
           ))}
-          <button type="button" onClick={() => onDetails(listing)} className="flex h-[34px] w-fit max-w-full min-w-0 flex-none items-center justify-center gap-0.5 rounded-[10px] border border-[var(--nm-border)] bg-transparent px-2 text-[11px] font-bold text-[var(--nm-text)] transition-colors hover:bg-[var(--nm-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 active:scale-[0.98] active:bg-[var(--nm-hover)]">
+          <button type="button" onClick={() => onDetails(listing)} className="flex h-[34px] w-fit max-w-full min-w-0 flex-none items-center justify-center gap-0.5 rounded-[10px] border border-(--nm-border) bg-transparent px-2.5 text-[11px] font-bold text-(--nm-text) transition-[color,background-color,transform] duration-150 ease-(--ease-out-ui) [@media(hover:hover)]:hover:bg-(--nm-hover) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 active:scale-[0.98] motion-reduce:active:scale-100 active:bg-(--nm-hover)">
             <span className="truncate">{t("viewDetails")}</span><Icon name="chevron" className="h-3.5 w-3.5 shrink-0 max-[350px]:hidden" />
           </button>
         </div>
@@ -304,6 +304,21 @@ export function ListingDetailsDialog({
   const [confirmDelete, setConfirmDelete] = useState(confirmDeleteOnOpen);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    closeButtonRef.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      previousFocus?.focus();
+    };
+  }, [onClose]);
+
   async function confirmRemoval() {
     if (!onDelete) return;
     setDeleting(true);
@@ -311,29 +326,29 @@ export function ListingDetailsDialog({
     try { await onDelete(); } catch { setDeleteError(t("listingDeleteFailed")); setDeleting(false); }
   }
   return (
-    <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/40 px-3" role="presentation" onClick={onClose}>
-      <section role="dialog" aria-modal="true" aria-labelledby="details-title" onClick={(event) => event.stopPropagation()} className="mb-[max(10px,env(safe-area-inset-bottom))] w-full max-w-[366px] rounded-3xl border border-[var(--nm-border)] bg-[var(--nm-surface)] p-4 shadow-xl">
+    <div className="fixed inset-0 z-30 flex items-end justify-center bg-(--nm-overlay) px-3 md:items-center" role="presentation" onClick={onClose}>
+      <section role="dialog" aria-modal="true" aria-labelledby="details-title" onClick={(event) => event.stopPropagation()} className="nm-dialog mb-[max(10px,env(safe-area-inset-bottom))] w-full max-w-[366px] rounded-3xl border border-(--nm-border) bg-(--nm-surface) p-4 shadow-xl md:mb-0 md:max-w-md">
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-xs font-semibold text-brand-500">{listing.type === "ITEM" ? t(listing.condition === "New" ? "new" : "used") : t("houseRental")}</p>
-            <h2 id="details-title" className="mt-1 text-lg font-bold text-[var(--nm-text)]">{listing.title}</h2>
-            <p className="mt-1 text-xl font-extrabold text-[var(--nm-text)]">{listing.price === null ? t("contactForPrice") : `ETB ${listing.price.toLocaleString("en-ET")}`}{listing.type === "HOUSE_RENTAL" && ` ${t("month")}`}</p>
+            <h2 id="details-title" className="mt-1 text-lg font-bold text-(--nm-text)">{listing.title}</h2>
+            <p className="mt-1 tabular-nums text-xl font-extrabold text-(--nm-text)">{listing.price === null ? t("contactForPrice") : `ETB ${listing.price.toLocaleString("en-ET")}`}{listing.type === "HOUSE_RENTAL" && ` ${t("month")}`}</p>
           </div>
-          <button type="button" onClick={onClose} className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--nm-hover)] text-[var(--nm-muted)]" aria-label={t("closeDetails")}>
+          <button ref={closeButtonRef} type="button" onClick={onClose} className="-mr-1 -mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-(--nm-hover) text-(--nm-muted) transition-colors [@media(hover:hover)]:hover:text-(--nm-text)" aria-label={t("closeDetails")}>
             <Icon name="close" className="h-4 w-4" />
           </button>
         </div>
-        {listing.address && <p className="mt-3 text-sm text-[var(--nm-muted)]">{listing.address}</p>}
-        <p className="mt-3 whitespace-pre-wrap text-sm leading-5 text-[var(--nm-muted)]">{listing.description || t("descriptionUnavailable")}</p>
-        {!owner && listing.sellerUsername && <a href={`https://t.me/${encodeURIComponent(listing.sellerUsername.replace(/^@/, ""))}`} target="_blank" rel="noopener noreferrer" className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--nm-action)] text-sm font-bold text-white hover:bg-[var(--nm-action-hover)]">
+        {listing.address && <p className="mt-3 text-sm text-(--nm-muted)">{listing.address}</p>}
+        <p className="mt-3 whitespace-pre-wrap text-sm leading-5 text-(--nm-muted)">{listing.description || t("descriptionUnavailable")}</p>
+        {!owner && listing.sellerUsername && <a href={`https://t.me/${encodeURIComponent(listing.sellerUsername.replace(/^@/, ""))}`} target="_blank" rel="noopener noreferrer" className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-(--nm-action) text-sm font-bold text-white transition-colors [@media(hover:hover)]:hover:bg-(--nm-action-hover)">
           <Icon name="send" className="h-4 w-4" />{t("contactSeller")}
         </a>}
-        {owner && <div className="mt-4 border-t border-[var(--nm-border)] pt-3">
-          {!confirmDelete ? <button type="button" onClick={() => setConfirmDelete(true)} className="h-10 w-full rounded-xl border border-red-300 text-sm font-semibold text-red-600">{t("deleteListing")}</button> : <div className="rounded-xl bg-red-500/5 p-3">
-            <p className="text-sm text-[var(--nm-text)]">{t("confirmDeleteListing")}</p>
-            {deleteError && <p role="alert" className="mt-2 text-xs text-red-600">{deleteError}</p>}
+        {owner && <div className="mt-4 border-t border-(--nm-border) pt-3">
+          {!confirmDelete ? <button type="button" onClick={() => setConfirmDelete(true)} className="h-10 w-full rounded-xl border border-(--nm-danger-border) text-sm font-semibold text-(--nm-danger)">{t("deleteListing")}</button> : <div className="rounded-xl bg-(--nm-danger-soft) p-3">
+            <p className="text-sm text-(--nm-text)">{t("confirmDeleteListing")}</p>
+            {deleteError && <p role="alert" className="mt-2 text-xs text-(--nm-danger)">{deleteError}</p>}
             <div className="mt-3 flex justify-end gap-2">
-              <button type="button" disabled={deleting} onClick={() => { setConfirmDelete(false); setDeleteError(""); }} className="h-9 rounded-lg px-3 text-xs font-semibold text-[var(--nm-secondary)] disabled:opacity-50">{t("cancel")}</button>
+              <button type="button" disabled={deleting} onClick={() => { setConfirmDelete(false); setDeleteError(""); }} className="h-9 rounded-lg px-3 text-xs font-semibold text-(--nm-secondary) disabled:opacity-50">{t("cancel")}</button>
               <button type="button" disabled={deleting} onClick={() => void confirmRemoval()} className="h-9 rounded-lg bg-red-600 px-3 text-xs font-semibold text-white disabled:opacity-50">{deleting ? t("deletingListing") : t("deleteListing")}</button>
             </div>
           </div>}
@@ -348,18 +363,18 @@ export function ListingCardSkeleton() {
   return (
     <SurfaceCard as="div" className="flex h-[124px] min-w-0 gap-2.5 overflow-hidden p-2" aria-hidden="true">
       {/* Square image block — same w-[31%] as the real card image */}
-      <div className="animate-shimmer aspect-square w-[31%] shrink-0 self-center rounded-[10px] bg-[var(--nm-hover)]" />
+      <div className="animate-shimmer aspect-square w-[31%] shrink-0 self-center rounded-[10px] bg-(--nm-hover)" />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 py-0.5 pr-0.5">
         {/* Title line */}
-        <div className="animate-shimmer h-3.5 w-4/5 rounded-md bg-[var(--nm-hover)]" />
+        <div className="animate-shimmer h-3.5 w-4/5 rounded-md bg-(--nm-hover)" />
         {/* Second title line (shorter) */}
-        <div className="animate-shimmer h-3.5 w-3/5 rounded-md bg-[var(--nm-hover)]" />
+        <div className="animate-shimmer h-3.5 w-3/5 rounded-md bg-(--nm-hover)" />
         {/* Price line */}
-        <div className="animate-shimmer mt-0.5 h-3 w-2/5 rounded-md bg-[var(--nm-hover)]" />
+        <div className="animate-shimmer mt-0.5 h-3 w-2/5 rounded-md bg-(--nm-hover)" />
         {/* Button row */}
         <div className="mt-auto flex gap-[7px]">
-          <div className="animate-shimmer h-7 w-16 rounded-[10px] bg-[var(--nm-hover)]" />
-          <div className="animate-shimmer h-7 w-20 rounded-[10px] bg-[var(--nm-hover)]" />
+          <div className="animate-shimmer h-7 w-16 rounded-[10px] bg-(--nm-hover)" />
+          <div className="animate-shimmer h-7 w-20 rounded-[10px] bg-(--nm-hover)" />
         </div>
       </div>
     </SurfaceCard>

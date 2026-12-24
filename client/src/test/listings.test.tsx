@@ -105,8 +105,42 @@ describe("Listings feed", () => {
     await user.click(screen.getByRole("option", { name: "Electronics" }));
 
     await waitFor(() => expect(fetchMock.mock.calls.at(-1)?.[0]).toBe("/api/v1/listings?type=ITEM&limit=20&category=ELECTRONICS"));
+    await user.click(screen.getByRole("button", { name: "Search listings" }));
     await user.type(screen.getByRole("searchbox", { name: "Search listings" }), "phone");
     await waitFor(() => expect(fetchMock.mock.calls.at(-1)?.[0]).toBe("/api/v1/listings?type=ITEM&limit=20&q=phone&category=ELECTRONICS"));
+  });
+
+  it("clears cached feed results after the owner changes a listing status", async () => {
+    saveSession(session);
+    const ownedItem = { ...item, seller: { id: session.user.id, displayName: "Seller", telegramUsername: "seller" } };
+    const updatedItem = { ...ownedItem, status: "AVAILABLE" };
+    const fetchMock = vi.fn().mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === "/api/v1/listings?type=ITEM&limit=20") {
+        return Promise.resolve(new Response(JSON.stringify({ items: [ownedItem], nextCursor: null }), { status: 200 }));
+      }
+      if (url === "/api/v1/listings?type=HOUSE_RENTAL&limit=20") {
+        return Promise.resolve(new Response(JSON.stringify({ items: [rental], nextCursor: null }), { status: 200 }));
+      }
+      if (url === "/api/v1/listings/listing-1/status" && init?.method === "PATCH") {
+        return Promise.resolve(new Response(JSON.stringify(updatedItem), { status: 200 }));
+      }
+      return Promise.resolve(new Response(JSON.stringify({ error: { code: "NOT_FOUND", message: "Not found" } }), { status: 404 }));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const user = userEvent.setup();
+
+    render(<ListingsPage theme="light" onThemeChange={vi.fn()} language="en" onLanguageChange={vi.fn()} t={translate("en")} onPost={vi.fn()} currentUserId={session.user.id} />);
+    expect(await screen.findByText("Used phone")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Listing actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Mark sold" }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/v1/listings/listing-1/status", expect.objectContaining({ method: "PATCH" })));
+
+    await user.click(screen.getByRole("tab", { name: "House rentals" }));
+    await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url) === "/api/v1/listings?type=HOUSE_RENTAL&limit=20")).toBe(true));
+    await user.click(screen.getByRole("tab", { name: "Items" }));
+    await waitFor(() => expect(fetchMock.mock.calls.filter(([url]) => String(url) === "/api/v1/listings?type=ITEM&limit=20")).toHaveLength(2));
+    expect(await screen.findByText("Used phone")).toBeInTheDocument();
   });
 
   it("shows an empty feed with a Post action", async () => {
@@ -191,6 +225,7 @@ describe("Listings feed", () => {
     await user.click(screen.getByRole("option", { name: "Under 5,000" }));
     await waitFor(() => expect(fetchMock.mock.calls.at(-1)?.[0]).toBe("/api/v1/listings?type=HOUSE_RENTAL&limit=20&maxPrice=4999.99"));
 
+    await user.click(screen.getByRole("button", { name: "Search listings" }));
     await user.type(screen.getByRole("searchbox", { name: "Search listings" }), "house");
     await waitFor(() => expect(fetchMock.mock.calls.at(-1)?.[0]).toBe("/api/v1/listings?type=HOUSE_RENTAL&limit=20&q=house&maxPrice=4999.99"));
   });

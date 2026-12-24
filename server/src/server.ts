@@ -30,6 +30,7 @@ async function startServer(): Promise<void> {
   const adminBot = config.adminBotEnabled && config.adminBotToken && config.adminMiniAppUrl
     ? createAdminBot(config.adminBotToken, config.adminMiniAppUrl)
     : undefined;
+  const marketplaceTelegram = marketplaceBot?.telegram ?? (config.marketplaceBotToken ? new Telegraf(config.marketplaceBotToken).telegram : undefined);
   const app = createApp(config, {
     listingFeedRepository,
     listingReadRepository: prisma && listingFeedRepository
@@ -40,8 +41,9 @@ async function startServer(): Promise<void> {
     adminDashboardRepository: prisma ? createPrismaAdminDashboardRepository(prisma) : undefined,
     adminListingRepository: prisma ? createPrismaAdminListingRepository(prisma) : undefined,
     adminUserRepository: prisma ? createPrismaAdminUserRepository(prisma) : undefined,
-    notifyListingSeller: config.marketplaceBotToken
-      ? (telegramUserId) => new Telegraf(config.marketplaceBotToken!).telegram.sendMessage(
+    checkDatabase: prisma ? () => prisma.$queryRaw`SELECT 1` : undefined,
+    notifyListingSeller: marketplaceTelegram
+      ? (telegramUserId) => marketplaceTelegram.sendMessage(
         telegramUserId,
         "One of your listings was removed by a Near Market administrator.",
       ).then(() => undefined)
@@ -81,7 +83,10 @@ async function startServer(): Promise<void> {
         }
       }
     }
+    const forceExit = setTimeout(() => process.exit(process.exitCode ?? 1), 5000);
+    forceExit.unref();
     server.close(() => {
+      clearTimeout(forceExit);
       void prisma?.$disconnect().finally(() => process.exit(process.exitCode ?? 0));
       if (!prisma) process.exit(process.exitCode ?? 0);
     });
